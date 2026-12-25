@@ -65,11 +65,18 @@ int batteryPercent() {
 
 App* app = nullptr;
 uint32_t lastPress = 0;
+uint32_t slowest = 0;  // from a press to its screen, since the last `info`
+
+// How long a write to USB may wait for room. A computer that has the cable but no program
+// reading would otherwise hold up every line of the log, for a second each, so the log never
+// waits and loses lines. Only the answer to a command waits, since someone is reading.
+constexpr uint32_t kLogWait = 0, kAnswerWait = 50;
 
 void put(Refresh r, uint32_t since) {
   if (r == Refresh::kNone) return;
   const uint32_t start = millis();
   display.displayBuffer(r == Refresh::kClean ? EInkDisplay::HALF_REFRESH : EInkDisplay::FAST_REFRESH);
+  if (since) slowest = std::max(slowest, uint32_t(millis() - since));
   Serial.printf("%s refresh %u ms", r == Refresh::kClean ? "clean" : "fast", unsigned(millis() - start));
   if (since) Serial.printf(", %u ms from the press", unsigned(millis() - since));
   Serial.println();
@@ -85,6 +92,7 @@ void goToSleep(uint32_t seconds = 0) {
                 unsigned(ESP.getMinFreeHeap()));
   display.displayBuffer(EInkDisplay::HALF_REFRESH);
   display.deepSleep();
+  Serial.setTxTimeoutMs(kAnswerWait);  // at 0 a flush throws the text away
   Serial.flush();
   Serial.end();
   freeink::PowerManager::waitForPowerButtonRelease();
@@ -118,6 +126,8 @@ void info() {
                 BoardConfig::ACTIVE.name, display.getControllerName(), batteryPercent(),
                 SdMan.ready() ? "ready" : "missing", unsigned(millis() / 1000), int(esp_reset_reason()),
                 int(esp_sleep_get_wakeup_cause()));
+  Serial.printf("slowest press %u ms\n", unsigned(slowest));
+  slowest = 0;
   Serial.printf("memory free %u, largest block %u, lowest free %u, loop stack left %u\n", unsigned(ESP.getFreeHeap()),
                 unsigned(ESP.getMaxAllocHeap()), unsigned(ESP.getMinFreeHeap()),
                 unsigned(uxTaskGetStackHighWaterMark(nullptr)));
@@ -157,7 +167,8 @@ void command(const String& line) {
 void setup() {
   Memory::reserveWorkspace();  // while memory is still in one piece
   BoardConfig::holdPowerRails();
-  Serial.setTxTimeoutMs(50);
+  Serial.setTxTimeoutMs(kLogWait);
+  Serial.setTxBufferSize(1024);
   Serial.begin(115200);
   freeink::selectXteinkDevice();
   input.begin();
@@ -194,8 +205,12 @@ void loop() {
   static String line;
   while (Serial.available()) {
     const char ch = char(Serial.read());
-    if (ch == '\n') command(line), line = "";
-    else if (ch != '\r') line += ch;
+    if (ch == '\n') {
+      Serial.setTxTimeoutMs(kAnswerWait);
+      command(line);
+      Serial.setTxTimeoutMs(kLogWait);
+      line = "";
+    } else if (ch != '\r') line += ch;
   }
   // The check for a cable drops out for moments at a time, so only believe a long absence.
   static uint32_t cableSeen = 0;

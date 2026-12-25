@@ -59,6 +59,8 @@ and laid-out pages. Deleting the folder loses only those.
   108 KB in two blocks. So `src/memory.*` sets 110 KB aside at the start for the large, short
   jobs. Before that, the Library's small strings split the heap and every book failed. The
   Library and an open book are never in memory together.
+- The log never waits for USB. The Arduino core's default is to wait for room, up to 20 tries a
+  line, and a computer whose cable is in but has no program reading never makes room.
 - The book engine keeps a reference to its `LayoutParams`, so they have to outlive the layout.
 
 Never commit flash backups, device identifiers, logs, or screenshots of real books.
