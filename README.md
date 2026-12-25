@@ -7,16 +7,17 @@ screen. An early working title and an early version, 0.1: it reads EPUBs from th
 
 Copy EPUB files onto the memory card, in any folder up to three deep. It shows up to 160.
 
-- **The first two front buttons** do what the marks above them say. An arrow goes up a level,
-  three dots are about the selected book, and a chevron goes in or on to the next choice.
-- **The right front pair** moves the selection up and down. Nothing is selected at first, and
-  in the Library the marks are then about the book at the top. The selection stops at the ends
-  of the page.
+- **The front buttons** do what the marks above them say: back or more, up, down, and go. An
+  arrow goes up a level, three dots are about the selected book, and the last chevron goes in,
+  or on to the next choice. Nothing is selected at first, and then go selects something. The
+  selection stops at the ends of the page. This order is an experiment: Go button, in Device
+  behind the cog, puts go second.
 - **The side buttons** turn pages, of a book or of a list. A dotted line down a side of a list
   means there is another page that way. Left of the first page clears the selection.
-- **The cog** above the Library, up from the first book, has the order, covers or a list, and sleep.
-- **While reading,** the side buttons and the right front pair turn pages, the first button
-  goes to the Library, and the second opens the book's menu: Contents, Text and Book info.
+- **The cog** at the top of the Library has the order, covers or a list, and sleep.
+- **While reading,** there are no marks. The side buttons and the right front pair turn pages,
+  the first button goes to the Library, and the second opens the book's menu: Contents, Text
+  and Book info.
 - **Book info** can show our own lettering in place of a cover that does not draw well.
 - **The power button** sleeps and wakes. Asleep, it shows the cover. It also sleeps by itself,
   after 10 minutes unless you change it, but never while it is on a computer's cable.

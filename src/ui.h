@@ -43,7 +43,8 @@ void title(Canvas& c, const std::string& s);
 void pageBar(Canvas& c, int pages, int page, const char* label);
 void rows(Canvas& c, const std::vector<Row>& rows, int chosen);
 void bookRows(Canvas& c, const std::vector<const BookRecord*>& books, int chosen);
-void controlBar(Canvas& c, const char* first, const char* second, bool rocker = true);
+// The marks stand over the buttons. Go is on the last one, or on the second.
+void controlBar(Canvas& c, const char* first, const char* go, bool moves, bool goLast);
 void battery(Canvas& c, int percent);
 void cog(Canvas& c);
 void cogRing(Canvas& c, bool draw = true);
@@ -52,6 +53,7 @@ void cover(Canvas& c, const BookRecord& book, const CoverSize& size, int x, int 
 void shelf(Canvas& c, const std::vector<const BookRecord*>& books, int chosen);
 void shelfRing(Canvas& c, int index, bool draw = true);
 void readingNow(Canvas& c, const BookRecord& book);
+void readingNowRing(Canvas& c, bool draw = true);
 void fontPicker(Canvas& c, int chosen);
 void letteredPage(Canvas& c, const BookRecord& book);  // the sleep screen in our lettering
 void message(Canvas& c, const std::string& s);  // a box over whatever is there

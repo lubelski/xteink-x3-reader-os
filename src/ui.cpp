@@ -158,15 +158,16 @@ static void mark(Canvas& c, const char* s, int cx) {
   else text(c, font(), s, cx, 775, kCenter);
 }
 
-void controlBar(Canvas& c, const char* first, const char* second, bool rocker) {
+void controlBar(Canvas& c, const char* first, const char* go, bool moves, bool goLast) {
+  static constexpr int kButton[] = {91, 207, 321, 437};
   c.fill(0, kListBottom, Canvas::kWidth, Canvas::kHeight - kListBottom, Canvas::kWhite);
   c.fill(0, kListBottom, Canvas::kWidth, 1);
-  mark(c, first, 91);
-  mark(c, second, 207);
-  if (!rocker) return;
-  c.chevron(321, 775, 'u', 3);
-  c.dotsDown(379, 766, 18, 2);
-  c.chevron(437, 775, 'd', 3);
+  mark(c, first, kButton[0]);
+  mark(c, go, kButton[goLast ? 3 : 1]);
+  if (!moves) return;
+  c.chevron(kButton[goLast ? 1 : 2], 775, 'u', 3);
+  c.chevron(kButton[goLast ? 2 : 3], 775, 'd', 3);
+  if (!goLast) c.dotsDown(379, 766, 18, 2);
 }
 
 void battery(Canvas& c, int percent) {
@@ -226,6 +227,9 @@ void readingNow(Canvas& c, const BookRecord& book) {
   text(c, font(), book.chapter, 146, 117, kLeft, 334 - font().width(far.c_str()) - 14);
   progress(c, 146, 141, 334, book.permille);
 }
+
+// Around the cover alone, since the cog is beside the title.
+void readingNowRing(Canvas& c, bool draw) { c.ring(37, 21, 102, 136, draw ? Canvas::kBlack : Canvas::kWhite); }
 
 void fontPicker(Canvas& c, int chosen) {
   const int x = 36, w = 456, h = kRow * (1 + kFamilyCount), y = 744 - h;

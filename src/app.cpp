@@ -55,6 +55,7 @@ void App::loadSettings() {
   order_ = Order(number("order", int(Order::kCount), 0));
   covers_ = number("covers", 2, 1);
   sleepAfter_ = number("sleep", 4, 1);
+  goLast_ = number("go_last", 2, 1);
   wasReading_ = number("reading", 2, 0);
   path_ = setting(t, "book");
 }
@@ -69,6 +70,7 @@ void App::saveSettings() {
   put("order", int(order_));
   put("covers", covers_);
   put("sleep", sleepAfter_);
+  put("go_last", goLast_);
   put("reading", overBook());
   t += "book=" + path_ + "\n";
   card::writeText(settingsPath(), t);
@@ -196,7 +198,7 @@ int App::count() const {
   switch (s_) {
     case Screen::kLibrary: return int(shelf_.size());
     case Screen::kLibraryMenu: return 3;
-    case Screen::kDevice: return 4;
+    case Screen::kDevice: return 5;
     case Screen::kBook: return 6;
     case Screen::kMenu: return 3;
     case Screen::kContents: return reader_.contentsCount();
@@ -219,9 +221,10 @@ ui::Row App::row(int i) const {
       return {"Device", "", true};
     case Screen::kDevice: {
       if (i == 0) return {"Sleep after", std::to_string(sleepMinutes()) + " minutes"};
+      if (i == 1) return {"Go button", goLast_ ? "Last" : "Second"};
       const int level = host_.battery();
-      if (i == 1) return {"Battery", level < 0 ? "Not known" : std::to_string(level) + "%", false, 0, false, ""};
-      if (i == 2) return {"Books", std::to_string(library_.count()) + (library_.count() == kMostBooks ? ", the most" : ""), false, 0, false, ""};
+      if (i == 2) return {"Battery", level < 0 ? "Not known" : std::to_string(level) + "%", false, 0, false, ""};
+      if (i == 3) return {"Books", std::to_string(library_.count()) + (library_.count() == kMostBooks ? ", the most" : ""), false, 0, false, ""};
       return {"Version", READER_VERSION, false, 0, false, ""};
     }
     case Screen::kBook: {
@@ -279,10 +282,9 @@ const char* App::label() const {
   }
 }
 
-// With nothing selected, it is the one being read, at the top.
 int App::atHand() const {
-  if (chosen_ == kCog) return -1;
-  return chosen_ >= 0 ? shelf_[size_t(chosen_)] : current_;
+  if (chosen_ == kNow) return current_;
+  return chosen_ >= 0 ? shelf_[size_t(chosen_)] : -1;
 }
 
 const char* App::firstMark() const {
@@ -292,13 +294,27 @@ const char* App::firstMark() const {
 
 const char* App::secondMark() const {
   if (s_ == Screen::kPicker) return ui::kGo;
-  if (s_ == Screen::kLibrary) return chosen_ == kCog || atHand() >= 0 ? ui::kGo : "";
-  return chosen_ >= 0 ? row(chosen_).act : "";
+  // With nothing selected, go selects something.
+  return chosen_ >= 0 && s_ != Screen::kLibrary ? row(chosen_).act : ui::kGo;
 }
 
 // ---- Buttons ----
 
-// The selection stays in what is showing, and stops at its ends.
+// Where the selection goes. It stays in what is showing, and stops at its ends. From nothing,
+// down goes to the first thing, which on the Library's first page is the book being read.
+int App::moved(int by) const {
+  const int n = count(), from = page_ * perPage(), to = std::min(n, from + perPage()) - 1;
+  if (s_ != Screen::kLibrary) return !n ? kNothing : chosen_ < 0 ? from : std::clamp(chosen_ + by, from, to);
+  const bool now = current_ >= 0;
+  if (by < 0) {
+    if (chosen_ > from) return chosen_ - 1;
+    return chosen_ == from && now ? kNow : kCog;
+  }
+  if (chosen_ >= 0) return std::min(chosen_ + 1, to);
+  if (now && (chosen_ == kCog || (chosen_ == kNothing && (!page_ || !n)))) return kNow;
+  return n ? from : chosen_ == kNothing ? kCog : chosen_;
+}
+
 void App::move(int by) {
   const int n = count(), was = chosen_;
   if (s_ == Screen::kPicker) {
@@ -308,11 +324,7 @@ void App::move(int by) {
     reader_.setStyle(style_);
     wantedAt_ = host_.now();
   } else {
-    const int from = page_ * perPage(), to = std::min(n, from + perPage()) - 1;
-    const bool cog = s_ == Screen::kLibrary;
-    if (by < 0 && cog && chosen_ <= from) chosen_ = kCog;
-    else if (n && chosen_ < 0) chosen_ = from;
-    else if (n) chosen_ = std::clamp(chosen_ + by, from, to);
+    chosen_ = moved(by);
     if (chosen_ == was) return;
     onlyRingMoves(was);
   }
@@ -341,12 +353,27 @@ void App::turnPage(int by) {
   changed_ = true;
 }
 
+Button App::buttonFor(Button job) const {
+  if (!goLast_ || !barShows()) return job;  // reading has no bar, and keeps its own buttons
+  switch (job) {
+    case Button::kUp: return Button::kSecond;
+    case Button::kDown: return Button::kUp;
+    case Button::kSecond: return Button::kDown;
+    default: return job;
+  }
+}
+
 void App::press(Button b) {
   if (!message_.empty() && !waiting_) {  // any button puts a message away
     message_.clear();
     changed_ = true;
     behindKept_ = false;
     return;
+  }
+  for (const Button job : {Button::kSecond, Button::kUp, Button::kDown}) {
+    if (buttonFor(job) != b) continue;
+    b = job;
+    break;
   }
   if (b == Button::kFirst) return first();
   if (b == Button::kSecond) return second();
@@ -387,12 +414,12 @@ void App::second() {
     show(Screen::kText, 0, 0);
     return saveSettings();
   }
+  if (chosen_ == kNothing) return move(1);
   if (s_ == Screen::kLibrary) {
     if (chosen_ == kCog) return show(Screen::kLibraryMenu);
     if (atHand() >= 0) openBook(library_.books[size_t(atHand())].path);
     return;
   }
-  if (chosen_ < 0) return;
   changed_ = true;
   const int i = chosen_;
   switch (s_) {
@@ -404,8 +431,9 @@ void App::second() {
       sortLibrary();
       return saveSettings();
     case Screen::kDevice:
-      if (i) return;
-      sleepAfter_ = (sleepAfter_ + 1) % 4;
+      if (i > 1) return;
+      if (i == 0) sleepAfter_ = (sleepAfter_ + 1) % 4;
+      else goLast_ = !goLast_;
       return saveSettings();
     case Screen::kBook: {
       BookRecord& b = library_.books[size_t(book_)];
@@ -551,6 +579,7 @@ bool App::learnBooks() {
 
 void App::ring(int at, bool draw) {
   if (at == kCog) ui::cogRing(c_, draw);
+  else if (at == kNow) ui::readingNowRing(c_, draw);
   else if (at >= 0) ui::shelfRing(c_, at - page_ * perPage(), draw);
 }
 
@@ -560,7 +589,7 @@ void App::drawScreen() {
     if (s_ == Screen::kLibrary && covers_ && message_.empty()) {
       ring(ringAt_, false);
       ring(chosen_, true);
-      ui::controlBar(c_, firstMark(), secondMark());
+      ui::controlBar(c_, firstMark(), secondMark(), true, goLast_);
       marks_ = true;
       return;
     }
@@ -580,7 +609,7 @@ void App::drawScreen() {
       }
       ui::battery(c_, host_.battery());
       ui::cog(c_);
-      if (s_ == Screen::kLibrary && chosen_ == kCog) ui::cogRing(c_);
+      if (s_ == Screen::kLibrary && chosen_ < 0) ring(chosen_, true);
     }
     if (drawer) ui::dimAbove(c_);
   }
@@ -614,7 +643,7 @@ void App::drawScreen() {
                                               : "The memory card is missing, or it can’t be read.", 48, 240, 432, 4);
   }
   if (s_ == Screen::kPicker) ui::fontPicker(c_, chosen_);
-  if (s_ != Screen::kReading) ui::controlBar(c_, firstMark(), secondMark(), count() > 0 || s_ == Screen::kLibrary);
+  if (s_ != Screen::kReading) ui::controlBar(c_, firstMark(), secondMark(), count() > 0 || s_ == Screen::kLibrary, goLast_);
   if (!message_.empty()) {
     ui::message(c_, message_);
     behindKept_ = false;
