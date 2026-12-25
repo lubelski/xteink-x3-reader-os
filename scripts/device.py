@@ -1,14 +1,15 @@
-"""Talk to the device test over USB. Run with the project's .venv/bin/python.
+"""Talk to the reader over USB. Run with the project's .venv/bin/python.
 
   device.py info                  one command, and what it answers
-  device.py "press 0" "press 3"   several in a row
+  device.py "press 3" wait info   several in a row; wait answers when nothing is left to do
+  device.py try                   open every book on the card and say how each went
+  device.py "try 20"              or one of them
+  device.py "sleep 8"             sleep, and wake after 8 seconds without the button
   device.py --shot build/x.png    save what is on the screen (it may show a book's text:
                                   keep it out of commits and pull requests)
   device.py --watch 20            print what the device says for 20 seconds
 
-"presses" lists the last 32 presses of the real buttons, with their raw readings.
-
-Buttons: 0 and 1 the first two on the front, 2 and 3 the right rocker, 4 and 5 the sides, 6 power.
+Buttons: 0 and 1 the first two on the front, 2 and 3 the right pair, 4 and 5 the sides, 6 power.
 """
 import argparse
 import base64

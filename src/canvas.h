@@ -28,7 +28,7 @@ class Canvas {
   void dots(int x, int y, int w, int step);          // a light line across
   void dotsDown(int x, int y, int h, int step);      // and down
   void dim(int x, int y, int w, int h);              // one pixel in six, over what is there
-  void ring(int x, int y, int w, int h);             // the selection: 4 px, with 4 px corners
+  void ring(int x, int y, int w, int h, Ink ink = kBlack);             // the selection: 4 px, with 4 px corners
   // Text from the baseline. Returns the x after it.
   int text(const PixelFont& font, int x, int baseline, const char* text, size_t len);
   int text(const PixelFont& font, int x, int baseline, const char* text);
