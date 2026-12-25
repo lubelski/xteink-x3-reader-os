@@ -2,11 +2,12 @@
 // and can the book engine lay out a real chapter in this chip's memory? It writes only a
 // cache folder of its own on the memory card.
 //
-// The first front button steps through the three tests. In the page test the right rocker
-// changes the font; in the list it moves the selection; in the book test the side buttons
-// and the rocker turn pages.
+// The buttons come first: each press is shown and counted. From there the first front
+// button steps through the tests. In the page test the right rocker and the side buttons
+// change the font; in the list the rocker moves the selection; in the book test both turn
+// pages.
 //
-// Over USB (scripts/device.py): press N, shot, info, chapters, open N, book N.
+// Over USB (scripts/device.py): press N, presses, shot, info, chapters, open N, book N.
 #include <Arduino.h>
 #include <BatteryMonitor.h>
 #include <BoardConfig.h>
@@ -33,10 +34,37 @@ namespace {
 
 constexpr auto& kPins = BoardConfig::XTEINK_X3.display;
 EInkDisplay display(kPins.sclk, kPins.mosi, kPins.cs, kPins.dc, kPins.rst, kPins.busy);
-InputManager input;
 
-enum Test { kPage, kList, kBook, kTestCount };
-int test = kPage;
+// The buttons are read by a task of their own, so a press made while the screen refreshes
+// is kept. After input.begin(), only that task may use `input`.
+InputManager input;
+struct Press {
+  uint32_t ms;
+  int button;
+  int raw1, raw2;  // both button readings, 0 to 4095, about 4095 with nothing pressed
+};
+QueueHandle_t presses;
+Press pressLog[32];  // the latest, for the `presses` command
+uint32_t pressCount = 0;
+int counts[kButtonCount] = {};
+int lastButton = -1;
+
+void watchButtons(void*) {
+  for (;;) {
+    input.update();
+    for (int b = 0; b < kButtonCount; ++b) {
+      if (!input.wasPressed(b)) continue;
+      InputManager::ButtonAdcSample one{}, two{};
+      input.readButtonAdc(one, two);
+      const Press p{millis(), b, one.raw, two.raw};
+      xQueueSend(presses, &p, 0);
+    }
+    vTaskDelay(pdMS_TO_TICKS(8));
+  }
+}
+
+enum Test { kButtons, kPage, kList, kBook, kTestCount };
+int test = kButtons;
 int family = kCompact;
 int selected = -1;
 const char* kCacheDir = "/.xteink-x3-reader-os";
@@ -302,6 +330,7 @@ void turn(int by) {
 void draw(EInkDisplay::RefreshMode mode = EInkDisplay::FAST_REFRESH) {
   Canvas c(display.getFrameBuffer());
   const uint32_t start = micros();
+  if (test == kButtons) drawButtons(c, counts, lastButton);
   if (test == kPage) drawPage(c, FontFamily(family));
   if (test == kList) drawContents(c, selected);
   if (test == kBook) drawBook(c);
@@ -311,26 +340,38 @@ void draw(EInkDisplay::RefreshMode mode = EInkDisplay::FAST_REFRESH) {
                 unsigned((micros() - drawn) / 1000));
 }
 
-void press(int button) {
+// What the screen needs after a press. Several presses can share one refresh.
+enum Redraw { kNone, kChanged, kNewScreen };
+
+Redraw press(int button) {
   Serial.printf("button %d %s\n", button, InputManager::getButtonName(button));
+  if (button < 0 || button >= kButtonCount) return kNone;
+  const bool again = button == lastButton;
+  lastButton = button;
+  ++counts[button];
   const bool up = button == InputManager::BTN_LEFT, down = button == InputManager::BTN_RIGHT;
-  if (button == InputManager::BTN_BACK) {
+  const bool back = up || button == InputManager::BTN_UP, on = down || button == InputManager::BTN_DOWN;
+  if (button == InputManager::BTN_BACK && (test != kButtons || again)) {
     test = (test + 1) % kTestCount;
-    return draw(EInkDisplay::HALF_REFRESH);
+    lastButton = -1;
+    return kNewScreen;
   }
-  if (test == kPage && (up || down)) {
-    family = (family + (down ? 1 : kFamilyCount - 1)) % kFamilyCount;
+  if (test == kButtons) return kChanged;
+  if (test == kPage && (back || on)) {
+    family = (family + (on ? 1 : kFamilyCount - 1)) % kFamilyCount;
   } else if (test == kList && (up || down)) {
     selected = selected < 0 ? (down ? 0 : kContentsCount - 1)
                             : (selected + (down ? 1 : kContentsCount - 1)) % kContentsCount;
-  } else if (test == kBook && (up || button == InputManager::BTN_UP)) {
-    turn(-1);
-  } else if (test == kBook && (down || button == InputManager::BTN_DOWN)) {
-    turn(1);
+  } else if (test == kBook && (back || on)) {
+    turn(on ? 1 : -1);
   } else {
-    return;
+    return kNone;
   }
-  draw();
+  return kChanged;
+}
+
+void show(Redraw what) {
+  if (what != kNone) draw(what == kNewScreen ? EInkDisplay::HALF_REFRESH : EInkDisplay::FAST_REFRESH);
 }
 
 // ---- Commands over USB ----
@@ -363,11 +404,17 @@ void info() {
 
 void command(const String& line) {
   const int n = line.substring(line.indexOf(' ') + 1).toInt();
-  if (line.startsWith("press ")) press(n);
+  if (line.startsWith("press ")) show(press(n));
   else if (line == "shot") shot();
   else if (line == "info") info();
   else if (line == "books") {
     for (size_t i = 0; i < books.size(); ++i) Serial.printf("%u %s\n", unsigned(i), books[i].c_str());
+  } else if (line == "presses") {
+    for (uint32_t i = pressCount > 32 ? pressCount - 32 : 0; i < pressCount; ++i) {
+      const Press& p = pressLog[i % 32];
+      Serial.printf("%u ms: %s, readings %d and %d\n", unsigned(p.ms), InputManager::getButtonName(p.button), p.raw1,
+                    p.raw2);
+    }
   } else if (line == "chapters") {  // lay out every chapter again, for the timings
     if (!bookOpen) openBook(bookIndex);
     for (size_t i = 0; bookOpen && i < book.spineCount(); ++i) openChapter(int(i), true);
@@ -395,6 +442,8 @@ void setup() {
   delay(300);
   freeink::selectXteinkDevice();
   input.begin();
+  presses = xQueueCreate(16, sizeof(Press));
+  xTaskCreate(watchButtons, "buttons", 3072, nullptr, 2, nullptr);
   if (SdMan.begin()) {
     SdMan.ensureDirectoryExists(kCacheDir);
     findBooks("/", 2);
@@ -407,9 +456,13 @@ void setup() {
 }
 
 void loop() {
-  input.update();
-  for (int b = InputManager::BTN_BACK; b <= InputManager::BTN_DOWN; ++b)
-    if (input.wasPressed(b)) press(b);
+  Press p;
+  Redraw need = kNone;
+  while (xQueueReceive(presses, &p, 0)) {
+    pressLog[pressCount++ % 32] = p;
+    need = std::max(need, press(p.button));
+  }
+  show(need);
   static String line;
   while (Serial.available()) {
     const char ch = char(Serial.read());
