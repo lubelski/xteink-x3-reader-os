@@ -1,0 +1,10 @@
+/.wt/
+/.venv/
+/.pio-core
+/.pio/
+/backups/
+*.dump
+__pycache__/
+/build/
+/platformio.local.ini
+/src/generated/
