@@ -14,6 +14,7 @@ class Canvas {
   explicit Canvas(uint8_t* frame) : frame_(frame) {}  // a clear bit is ink
 
   void clear();
+  uint8_t* bytes() { return frame_; }  // kFrameBytes of them
   void pixel(int x, int y, Ink ink = kBlack) {
     if (x < 0 || y < 0 || x >= kWidth || y >= kHeight) return;
     uint8_t& b = frame_[(kWidth - 1 - x) * kStride + (y >> 3)];
@@ -33,6 +34,9 @@ class Canvas {
   int text(const PixelFont& font, int x, int baseline, const char* text, size_t len);
   int text(const PixelFont& font, int x, int baseline, const char* text);
   void chevron(int cx, int cy, char way, int weight);  // 'u', 'd', 'l' or 'r'
+  void arrow(int cx, int cy);     // to the left
+  void ellipsis(int cx, int cy);
+  void cog(int cx, int cy);
 
  private:
   uint8_t* frame_;

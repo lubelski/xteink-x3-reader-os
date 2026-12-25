@@ -29,4 +29,10 @@ Picture saveCovers(freeink::book::BookSource& source, const freeink::book::Book&
 bool drawSavedCover(Canvas& c, const std::string& id, const CoverSize& size, int x, int y);
 void removeCovers(const std::string& id);
 // The cover over the whole screen, cropped a little if its shape is close.
-Picture drawFullCover(freeink::book::BookSource& source, const freeink::book::Book& book, Canvas& c);
+Picture drawFullCover(freeink::book::BookSource& source, const freeink::book::Book& book, const std::string& id,
+                      Canvas& c);
+
+// Whether the reader chose our lettering over the book's picture. Kept as an empty file, so
+// that it is there to ask for while the Library is out of memory.
+bool lettered(const std::string& id);
+void setLettered(const std::string& id, bool on);

@@ -104,3 +104,25 @@ void Canvas::chevron(int cx, int cy, char way, int weight) {
     }
   }
 }
+
+void Canvas::arrow(int cx, int cy) {
+  fill(cx - 8, cy - 1, 17, 3);
+  for (int i = 0; i < 7; ++i) {
+    fill(cx - 9 + i, cy - i, 3, 1);
+    fill(cx - 9 + i, cy + i, 3, 1);
+  }
+}
+
+void Canvas::ellipsis(int cx, int cy) {
+  for (const int x : {-9, -1, 7}) fill(cx + x, cy - 1, 3, 3);
+}
+
+void Canvas::cog(int cx, int cy) {
+  static constexpr uint32_t kRows[19] = {
+      0x00700, 0x00700, 0x0C718, 0x1EFBC, 0x1FFFC, 0x0FFF8, 0x078F0,
+      0x0F078, 0x7E03F, 0x7E03F, 0x7E03F, 0x0F078, 0x078F0, 0x0FFF8,
+      0x1FFFC, 0x1EFBC, 0x0C718, 0x00700, 0x00700};
+  for (int j = 0; j < 19; ++j)
+    for (int i = 0; i < 19; ++i)
+      if (kRows[j] >> (18 - i) & 1) pixel(cx - 9 + i, cy - 9 + j);
+}

@@ -2,6 +2,7 @@
 
 #include "render/ImageRenderer.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include <pngle.h>
@@ -9,6 +10,22 @@
 
 #include "epub/ImageProbe.h"
 
+
+// Local change: pngle's 44 KB of state comes from the scratch arena, or from the heap when the
+// arena is full. See VENDORED.md.
+static freeink::book::Arena* pngleArena = nullptr;
+static const uint8_t *pngleFrom = nullptr, *pngleTo = nullptr;  // what it took from there
+extern "C" void* pngle_book_calloc(size_t count, size_t size) {
+  void* p = pngleArena != nullptr ? pngleArena->alloc(count * size, 8) : nullptr;
+  if (p == nullptr) return calloc(count, size);
+  if (pngleFrom == nullptr) pngleFrom = static_cast<const uint8_t*>(p);
+  pngleTo = static_cast<const uint8_t*>(p) + count * size;
+  return memset(p, 0, count * size);
+}
+extern "C" void pngle_book_free(void* p) {
+  const uint8_t* at = static_cast<const uint8_t*>(p);
+  if (pngleFrom == nullptr || at < pngleFrom || at >= pngleTo) free(p);
+}
 
 namespace freeink {
 namespace book {
@@ -60,10 +77,13 @@ struct RowScaler {
       if (!emitAveraged()) return false;
     }
     if (nextDst >= dstH) return true;
+    // Local change: dx is x * dstW / srcW, kept up by adding, since a division for every
+    // pixel took most of the time on small chips.
+    uint32_t dx = 0, part = 0;
     for (uint32_t x = 0; x < srcW; ++x) {
-      const uint32_t dx = static_cast<uint64_t>(x) * dstW / srcW;
       sums[dx] += gray[x];
       ++counts[dx];
+      for (part += dstW; part >= srcW; part -= srcW) ++dx;
     }
     // Last source row of the image: flush the final band.
     if (srcY + 1 == srcH) {
@@ -145,8 +165,13 @@ BookStatus renderPng(BookSource& source, const ZipEntry& entry, const PageImage&
   BookStatus status = reader.open(source, entry, scratch);
   if (status != BookStatus::Ok) return status;
 
+  pngleArena = &scratch;
+  pngleFrom = pngleTo = nullptr;
   pngle_t* pngle = pngle_new();
-  if (pngle == nullptr) return BookStatus::OutOfMemory;
+  if (pngle == nullptr) {
+    pngleArena = nullptr;
+    return BookStatus::OutOfMemory;
+  }
   pngle_set_user_data(pngle, &state);
   pngle_set_init_callback(pngle, pngInitCallback);
   pngle_set_draw_callback(pngle, pngDrawCallback);
@@ -173,6 +198,7 @@ BookStatus renderPng(BookSource& source, const ZipEntry& entry, const PageImage&
     state.scaler.feedSourceRow(state.currentY, state.srcRow);  // flush last row
   }
   pngle_destroy(pngle);
+  pngleArena = nullptr;
   return status;
 }
 
@@ -721,6 +747,7 @@ BookStatus ImageRenderer::render(BookSource& source, const ZipCatalog& zip,
   const size_t marked = scratch.mark();
   ImageInfo info;
   BookStatus status = probeImage(source, *entry, scratch, &info);
+  scratch.release(marked);  // local change: info is a copy, and the probe can hold 45 KB
   if (status == BookStatus::Ok) {
     switch (info.kind) {
       case ImageInfo::Kind::Png:

@@ -13,6 +13,10 @@ using namespace freeink::book;
 
 namespace {
 
+// Goes up when the way covers are drawn changes.
+// Always even. It is kept with 1 added when there is a cover.
+constexpr int kCoverMade = 4;
+
 std::string file() { return std::string(card::kFolder) + "/library.txt"; }
 
 // Text from a book, on one line and no longer than it needs to be.
@@ -94,7 +98,9 @@ void Library::remember(const std::string& line) {
   b->size = uint32_t(strtoul(part(1).c_str(), nullptr, 10));
   b->id = bookId(path, b->size);
   b->state = BookRecord::State(std::clamp(atoi(part(2).c_str()), 0, 2));
-  b->hasCover = part(3) == "1";
+  b->hasCover = atoi(part(3).c_str()) % 2;
+  // An older cover shows until it is drawn again.
+  if (b->state == BookRecord::kKnown && atoi(part(3).c_str()) < kCoverMade) b->state = BookRecord::kNew;
   b->lastRead = uint32_t(strtoul(part(4).c_str(), nullptr, 10));
   b->permille = atoi(part(5).c_str());
   b->title = part(6);
@@ -128,9 +134,10 @@ bool Library::save() {
   if (!f.create(file() + ".new")) return false;
   bool ok = true;
   for (const BookRecord& b : books) {
-    if (b.state == BookRecord::kNew && !b.lastRead) continue;
+    if (b.state == BookRecord::kNew && !b.lastRead && !b.hasCover) continue;
     char numbers[64];
-    snprintf(numbers, sizeof numbers, "\t%u\t%d\t%d\t%u\t%d\t", unsigned(b.size), int(b.state), b.hasCover ? 1 : 0,
+    const int cover = (b.state == BookRecord::kNew ? 0 : kCoverMade) + (b.hasCover ? 1 : 0);
+    snprintf(numbers, sizeof numbers, "\t%u\t%d\t%d\t%u\t%d\t", unsigned(b.size), int(b.state), cover,
              unsigned(b.lastRead), b.permille);
     const std::string line = b.path + numbers + b.title + "\t" + b.author + "\t" + b.chapter + "\n";
     ok = ok && f.append(line.data(), uint32_t(line.size()));

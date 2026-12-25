@@ -76,6 +76,8 @@ def book(path, title, author, seed, cover=True):
             body = "<h2>%s</h2>" % name
             if i == 1:
                 body += '<p><img src="hills.png" alt="Hills"/></p>'
+            if i == 3:  # a picture that does not fit under the heading, so it ends the page
+                body += '<p><img src="front.png" alt="Hills"/></p>'
             for k in range(6 if i else 3):
                 body += "".join("<p>%s</p>" % p for p in ALICE)
                 if k == 2 and i == 0:

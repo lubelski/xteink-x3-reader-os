@@ -9,15 +9,22 @@
 
 namespace ui {
 
-constexpr int kDrawerTop = 132, kBarTop = 174, kListTop = 216, kListBottom = 756, kRow = 36;
-constexpr int kRowsPerPage = 15, kCoversPerPage = 6;
+constexpr int kDrawerTop = 132, kBarTop = 174, kListTop = 216, kListBottom = 756, kRow = 36,
+              kBookRow = 60;
+constexpr int kRowsPerPage = 15, kBooksPerPage = 9, kCoversPerPage = 6;
+
+// What the control bar can say without a word. Anything else is written out, which is for
+// what a mark could not say, such as Delete.
+inline constexpr const char* kBack = "<-";    // up one level
+inline constexpr const char* kMore = "...";   // about what is selected
+inline constexpr const char* kGo = ">";       // into it, or on to its next value
 
 struct Row {
   std::string label, value;
   bool opens = false;     // leads somewhere: a small chevron
   int indent = 0;
   bool here = false;      // a dot: the reader is here
-  const char* act = "Go"; // the second button's word when this row is chosen
+  const char* act = kGo;  // the second button when this row is chosen
 };
 
 const PixelFont& font();
@@ -33,16 +40,20 @@ int wrapped(Canvas& c, const PixelFont& f, const std::string& s, int x, int top,
 void drawerFrame(Canvas& c);  // clears the drawer and draws its edge
 void dimAbove(Canvas& c);     // what is over the drawer
 void title(Canvas& c, const std::string& s);
-void pageBar(Canvas& c, int pages, int page, const char* label = nullptr);
+void pageBar(Canvas& c, int pages, int page, const char* label);
 void rows(Canvas& c, const std::vector<Row>& rows, int chosen);
+void bookRows(Canvas& c, const std::vector<const BookRecord*>& books, int chosen);
 void controlBar(Canvas& c, const char* first, const char* second, bool rocker = true);
 void battery(Canvas& c, int percent);
+void cog(Canvas& c);
+void cogRing(Canvas& c, bool draw = true);
 void progress(Canvas& c, int x, int y, int width, int permille);
 void cover(Canvas& c, const BookRecord& book, const CoverSize& size, int x, int y);
 void shelf(Canvas& c, const std::vector<const BookRecord*>& books, int chosen);
 void shelfRing(Canvas& c, int index, bool draw = true);
 void readingNow(Canvas& c, const BookRecord& book);
 void fontPicker(Canvas& c, int chosen);
+void letteredPage(Canvas& c, const BookRecord& book);  // the sleep screen in our lettering
 void message(Canvas& c, const std::string& s);  // a box over whatever is there
 
 const char* familyName(int family);
