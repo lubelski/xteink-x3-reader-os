@@ -5,8 +5,29 @@
 void Canvas::clear() { memset(frame_, 0xFF, kFrameBytes); }
 
 void Canvas::fill(int x, int y, int w, int h, Ink ink) {
-  for (int j = 0; j < h; ++j)
-    for (int i = 0; i < w; ++i) pixel(x + i, y + j, ink);
+  const int x2 = x + w < kWidth ? x + w : kWidth, y2 = y + h < kHeight ? y + h : kHeight;
+  if (x < 0) x = 0;
+  if (y < 0) y = 0;
+  if (x >= x2 || y >= y2) return;
+  // Down the screen is along a panel row, so each column is a run of bytes.
+  const int first = y >> 3, last = (y2 - 1) >> 3;
+  uint8_t head = uint8_t(0xFF >> (y & 7));
+  const uint8_t tail = uint8_t(0xFF << (7 - ((y2 - 1) & 7)));
+  if (first == last) head &= tail;
+  for (; x < x2; ++x) {
+    uint8_t* row = frame_ + (kWidth - 1 - x) * kStride;
+    if (ink == kBlack) {
+      row[first] &= uint8_t(~head);
+      if (first == last) continue;
+      memset(row + first + 1, 0x00, size_t(last - first - 1));
+      row[last] &= uint8_t(~tail);
+    } else {
+      row[first] |= head;
+      if (first == last) continue;
+      memset(row + first + 1, 0xFF, size_t(last - first - 1));
+      row[last] |= tail;
+    }
+  }
 }
 
 void Canvas::dots(int x, int y, int w, int step) {
@@ -40,16 +61,28 @@ void Canvas::ring(int x, int y, int w, int h) {
 int Canvas::text(const PixelFont& font, int x, int baseline, const char* at, size_t len) {
   const char* end = at + len;
   const int top = baseline - font.ascent;
+  const int deep = (font.line + 7) / 8;
   uint32_t prev = 0;
   while (at < end) {
     const uint32_t cp = nextCodepoint(at, end);
     if (prev) x += font.kern(prev, cp);
     const int g = font.findOrFallback(cp);
     const int w = font.widths[g];
-    const uint8_t* row = font.bits + font.offsets[g];
-    for (int j = 0; j < font.line; ++j, row += (w + 7) / 8)
-      for (int i = 0; i < w; ++i)
-        if (row[i >> 3] & (0x80 >> (i & 7))) pixel(x + i, top + j);
+    const uint8_t* column = font.bits + font.offsets[g];
+    if (x >= 0 && x + w <= kWidth && top >= 0 && top + deep * 8 + 8 <= kHeight) {
+      const int shift = top & 7;
+      uint8_t* panel = frame_ + (kWidth - 1 - x) * kStride + (top >> 3);
+      for (int i = 0; i < w; ++i, column += deep, panel -= kStride) {
+        for (int k = 0; k < deep; ++k) {
+          panel[k] &= uint8_t(~(column[k] >> shift));
+          panel[k + 1] &= uint8_t(~(column[k] << (8 - shift)));
+        }
+      }
+    } else {  // over an edge
+      for (int i = 0; i < w; ++i, column += deep)
+        for (int j = 0; j < font.line; ++j)
+          if (column[j >> 3] & (0x80 >> (j & 7))) pixel(x + i, top + j);
+    }
     x += w;
     prev = cp;
   }

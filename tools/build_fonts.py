@@ -50,10 +50,10 @@ def build(root):
                 cps.append(cp)
                 widths.append(len(rows[0]))
                 offsets.append(len(bits))
-                for row in rows:
-                    row += "." * (-len(row) % 8)
-                    for i in range(0, len(row), 8):
-                        bits.append(int(row[i:i + 8].replace("#", "1").replace(".", "0"), 2))
+                for column in map("".join, zip(*rows)):
+                    column += "." * (-len(column) % 8)
+                    for i in range(0, len(column), 8):
+                        bits.append(int(column[i:i + 8].replace("#", "1").replace(".", "0"), 2))
             out += [c_array("uint16_t", n + "_cp", cps), c_array("uint8_t", n + "_w", widths),
                     c_array("uint16_t", n + "_at", offsets), c_array("uint8_t", n + "_bits", bits)]
             if kerns:
