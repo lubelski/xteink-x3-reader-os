@@ -11,25 +11,33 @@ go() { ./build/run_app build/card build/screens "$@"; }
 # 0 and 1 are the first two front buttons, 2 and 3 up and down, 4 and 5 the sides.
 
 # The Library learns the books, opens one, and turns pages into the next chapter and back.
-go '?reading none' wait '=library-first' 3 '?chosen 0' 2 '?chosen -1' 3 1 '?screen reading' '?chapter 0 at 0' \
+go '?reading none' wait '=library-first' 3 '?chosen 0' 1 '?screen reading' '?chapter 0 at 0' \
   '=reading' 5 5 5 5 '?chapter 1 at 0' '=picture-coming' wait '=picture' 4 '?chapter 0' 5 '?chapter 1 at 0'
 # It wakes on the page it was left on, and the book is on top of the Library.
 go '?screen reading' '?chapter 1 at 0' 5 '?chapter 1' sleep=asleep '?screen reading' 0 '?reading one' '=library' \
   1 '?screen reading' '?chapter 1'
-# The menu, Contents to an entry inside a chapter, and back up.
-go 1 '?screen menu' '=menu' 3 1 '?screen contents' '=contents' 3 3 '=contents-selected' 1 '?screen reading' \
-  '?chapter 0' 1 0 '?screen library'
-# Each font shows at once. Cancel puts the old one back, and the place holds.
-go 1 1 3 3 1 '?screen text' 3 '=text' 1 '?screen picker' '=picker' 3 '?font Classic' '=picker-classic' 3 '?font Thin' \
-  0 '?font Compact' '?screen text' 1 3 1 '?font Classic' '=text-classic' 3 1 3 1 3 1 3 1 '?screen reading' \
-  '=reading-classic' restart '?font Classic' 1 3 3 1 3 1 2 1 '?font Compact' 3 1 3 1 1 3 1 3 1 '?screen reading' 0
-# About a book, the settings, and the list.
-go 3 3 0 '?screen book' '=about' 1 '?screen library' 0 '?screen library menu' 3 3 '=library-menu' 3 1 '?screen device' \
-  3 '=device' 0 3 3 1 3 3 1 '?screen library' 5 '?page 2' 3 3 '=library-list' 4 '?page 1'
+# The menu, Contents to an entry inside a chapter, and back up a level at a time.
+go 1 '?screen menu' '=menu' 1 '?screen menu' 3 1 '?screen contents' '=contents' 3 3 '=contents-selected' 1 \
+  '?screen reading' '?chapter 0' 1 3 1 0 '?screen menu' 0 '?screen reading' 0 '?screen library'
+# The selection stops at the ends of the page, and going left of the first page clears it.
+go 2 '?chosen -2' '=library-cog' 2 '?chosen -2' 3 '?chosen 0' 3 3 3 3 3 3 3 '?page 1' '?chosen 5' '=library-selected' \
+  4 '?chosen -1' 3 5 '?page 2' '?chosen -1' 3 '?chosen 6' 2 '?chosen -2' 4 '?page 1' '?chosen -1'
+# Each font shows at once. Back puts the old one back, and the place holds.
+go 1 1 3 3 1 '?screen text' 3 '=text' 1 '?screen picker' '=picker' 2 '?font Compact' 3 '?font Classic' \
+  '=picker-classic' 3 '?font Thin' 0 '?font Compact' '?screen text' 1 3 1 '?font Classic' '=text-classic' 3 1 3 1 3 1 \
+  0 0 '?screen reading' '=reading-classic' restart '?font Classic' 1 3 3 1 3 1 2 1 '?font Compact' 3 1 3 1 1 3 1 \
+  0 0 '?screen reading' 0
+# About a book, the settings, and the list. Going back keeps the page.
+go 5 3 3 0 '?screen book' '=book-info' 0 '?screen library' '?page 2' 2 1 '?screen library menu' 3 3 '=library-menu' 3 1 \
+  '?screen device' 3 '=device' 0 '?screen library menu' 3 3 1 0 '?screen library' '?page 1' 5 '?page 2' 3 3 \
+  '=library-list' 4 '?page 1' 2 1 3 3 1 0 '?screen library'
+# A book can have our lettering in place of its picture, on the shelf and asleep.
+go 3 0 3 3 1 '=book-info-lettering' 0 '=library-lettering' 1 1 3 3 3 1 '?screen this book' 3 3 1 \
+  '=this-book-lettering' sleep=asleep-lettering 1 3 3 3 1 3 3 1 0 0 0 '?screen library'
 # Deleting asks twice, takes the file, and takes nothing else.
-go '?18 books' 3 0 3 3 3 3 3 1 '=delete' '?screen book' 1 '?17 books' '?screen library' wait restart '?17 books'
+go '?18 books' 3 0 3 3 3 3 3 3 3 1 '=delete' '?screen book' 1 '?17 books' '?screen library' wait restart '?17 books'
 # Every book opens but the damaged one.
-go 0 try '?screen library' | tail -1 | grep -q '16 of 17 good'
+go try '?screen library' | tail -1 | grep -q '16 of 17 good'
 # A file that is not a book says so, and any button puts the message away.
 go 5 5 '?screen library' wait
 test "$(ls build/card/*.epub | wc -l)" -eq 17

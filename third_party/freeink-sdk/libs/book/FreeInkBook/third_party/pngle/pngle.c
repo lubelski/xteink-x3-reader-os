@@ -41,7 +41,11 @@
 #endif
 
 #define PNGLE_ERROR(s) (pngle->error = (s), pngle->state = PNGLE_STATE_ERROR, -1)
-#define PNGLE_CALLOC(a, b, name) (debug_printf("[pngle] Allocating %zu bytes for %s\n", (size_t)(a) * (size_t)(b), (name)), calloc((size_t)(a), (size_t)(b)))
+#define PNGLE_CALLOC(a, b, name) (debug_printf("[pngle] Allocating %zu bytes for %s\n", (size_t)(a) * (size_t)(b), (name)), pngle_book_calloc((size_t)(a), (size_t)(b)))
+// Local change: memory comes from the renderer's arena. See VENDORED.md.
+void *pngle_book_calloc(size_t count, size_t size);
+void pngle_book_free(void *p);
+#define free(p) pngle_book_free(p)
 
 #define PNGLE_UNUSED(x) (void)(x)
 
@@ -251,10 +255,16 @@ static int is_trans_color(pngle_t *pngle, uint16_t *value, size_t n)
 	return 1; // true
 }
 
+// Local change: a comparison in place of a remainder, which is slow on small chips.
+static inline size_t wrap_index(size_t i, size_t size)
+{
+	return i >= size ? i - size : i;
+}
+
 static inline void scanline_ringbuf_push(pngle_t *pngle, uint8_t value)
 {
 	pngle->scanline_ringbuf[pngle->scanline_ringbuf_cidx] = value;
-	pngle->scanline_ringbuf_cidx = (pngle->scanline_ringbuf_cidx + 1) % pngle->scanline_ringbuf_size;
+	pngle->scanline_ringbuf_cidx = wrap_index(pngle->scanline_ringbuf_cidx + 1, pngle->scanline_ringbuf_size);
 }
 
 static inline uint16_t read_pixel_value(const uint8_t *buf, size_t *ridx, int *bitcount, int depth, size_t buf_size)
@@ -268,7 +278,7 @@ static inline uint16_t read_pixel_value(const uint8_t *buf, size_t *ridx, int *b
 		{
 			if (*bitcount >= 8) {
 				*bitcount = 0;
-				*ridx = (*ridx + 1) % buf_size;
+				*ridx = wrap_index(*ridx + 1, buf_size);
 			}
 			*bitcount += depth;
 			const uint8_t mask = ((1UL << depth) - 1);
@@ -278,15 +288,15 @@ static inline uint16_t read_pixel_value(const uint8_t *buf, size_t *ridx, int *b
 
 	case 8:
 		v = buf[*ridx];
-		*ridx = (*ridx + 1) % buf_size;
+		*ridx = wrap_index(*ridx + 1, buf_size);
 		return v;
 
 	case 16:
 		v = buf[*ridx];
-		*ridx = (*ridx + 1) % buf_size;
+		*ridx = wrap_index(*ridx + 1, buf_size);
 
 		v = v * 0x100 + buf[*ridx];
-		*ridx = (*ridx + 1) % buf_size;
+		*ridx = wrap_index(*ridx + 1, buf_size);
 		return v;
 	}
 
@@ -328,10 +338,14 @@ static const uint8_t *adjust_color(pngle_t *pngle, uint16_t v[4])
 		v[1] = v[2] = v[0];
 	}
 
-	rgba[0] = (v[0] * 255 + maxval / 2) / maxval;
-	rgba[1] = (v[1] * 255 + maxval / 2) / maxval;
-	rgba[2] = (v[2] * 255 + maxval / 2) / maxval;
-	rgba[3] = (v[3] * 255 + maxval / 2) / maxval;
+	if (maxval == 255) { // local change: nothing to scale
+		for (int i = 0; i < 4; i++) rgba[i] = (uint8_t)v[i];
+	} else {
+		rgba[0] = (v[0] * 255 + maxval / 2) / maxval;
+		rgba[1] = (v[1] * 255 + maxval / 2) / maxval;
+		rgba[2] = (v[2] * 255 + maxval / 2) / maxval;
+		rgba[3] = (v[3] * 255 + maxval / 2) / maxval;
+	}
 
 #ifndef PNGLE_NO_GAMMA_CORRECTION
 	if (pngle->gamma_table) {
@@ -477,8 +491,8 @@ static int pngle_on_data(pngle_t *pngle, const uint8_t *p, int len)
 		}
 
 		size_t cidx =  pngle->scanline_ringbuf_cidx;
-		size_t bidx = (pngle->scanline_ringbuf_cidx                                + bytes_per_pixel) % pngle->scanline_ringbuf_size;
-		size_t aidx = (pngle->scanline_ringbuf_cidx + pngle->scanline_ringbuf_size - bytes_per_pixel) % pngle->scanline_ringbuf_size;
+		size_t bidx = wrap_index(pngle->scanline_ringbuf_cidx + bytes_per_pixel, pngle->scanline_ringbuf_size);
+		size_t aidx = wrap_index(pngle->scanline_ringbuf_cidx + pngle->scanline_ringbuf_size - bytes_per_pixel, pngle->scanline_ringbuf_size);
 		// debug_printf("[pngle] cidx = %zd, bidx = %zd, aidx = %zd\n", cidx, bidx, aidx);
 
 		uint8_t c = pngle->scanline_ringbuf[cidx]; // left-up
@@ -500,7 +514,7 @@ static int pngle_on_data(pngle_t *pngle, const uint8_t *p, int len)
 
 		if (pngle->scanline_remain_bytes_to_render < 0) pngle->scanline_remain_bytes_to_render = bytes_per_pixel;
 		if (--pngle->scanline_remain_bytes_to_render == 0) {
-			size_t xidx = (pngle->scanline_ringbuf_cidx + pngle->scanline_ringbuf_size - bytes_per_pixel) % pngle->scanline_ringbuf_size;
+			size_t xidx = wrap_index(pngle->scanline_ringbuf_cidx + pngle->scanline_ringbuf_size - bytes_per_pixel, pngle->scanline_ringbuf_size);
 
 			if (pngle_draw_pixels(pngle, xidx) < 0) return -1;
 

@@ -338,7 +338,8 @@ bool Reader::readPage(Page* out) {
     if (reading_) status = pages_.readPage(page_, pageMemory_.arena, out);
   }
   if (status != BookStatus::Ok) {
-    note_ += std::string("; page: ") + bookStatusName(status) + (reading_ ? "" : " while laying out");
+    note_ += std::string("; page ") + std::to_string(page_) + " of " + std::to_string(pageCount()) + ": " + bookStatusName(status) +
+             (reading_ ? "" : " while laying out") + ", used " + std::to_string(pageMemory_.arena.highWater());
   }
   if (status != BookStatus::Ok) problem_ = "This page could not be read from the memory card.";
   return status == BookStatus::Ok;
@@ -376,7 +377,8 @@ Picture Reader::drawPictures(Canvas& c, const Stop& stop) {
       Memory memory;
       if (e && memory.takeWorkspace(60 * 1024) && probeImage(source_, *e, memory.arena, &info) == BookStatus::Ok) {
         note_ += "; picture kind " + std::to_string(int(info.kind)) + (info.progressive ? " progressive " : " ") +
-                 std::to_string(info.width) + "x" + std::to_string(info.height);
+                 std::to_string(info.width) + "x" + std::to_string(info.height) + " at " + std::to_string(image.width) + "x" +
+                 std::to_string(image.height) + ", workspace " + std::to_string(Memory::workspaceLeft());
       }
       c.fill(image.x, image.y, image.width, image.height, Canvas::kWhite);
       result = drawn;
@@ -389,7 +391,7 @@ Picture Reader::drawPictures(Canvas& c, const Stop& stop) {
 Picture Reader::drawCover(Canvas& c) {
   if (!open_) return Picture::kNone;
   closeChapter();  // a large picture needs the room
-  return drawFullCover(source_, book_, c);
+  return drawFullCover(source_, book_, id_, c);
 }
 
 int Reader::permille() const {

@@ -44,17 +44,24 @@ class App {
   bool overBook() const { return s_ >= Screen::kReading; }
   bool isList() const { return s_ != Screen::kReading && s_ != Screen::kPicker; }
   int count() const;
-  int perPage() const { return s_ == Screen::kLibrary && covers_ ? ui::kCoversPerPage : ui::kRowsPerPage; }
+  int perPage() const {
+    return s_ != Screen::kLibrary ? ui::kRowsPerPage : covers_ ? ui::kCoversPerPage : ui::kBooksPerPage;
+  }
   int pages() const { return std::max(1, (count() + perPage() - 1) / perPage()); }
   ui::Row row(int index) const;
   std::string heading() const;
-  const char* firstWord() const;
-  std::string secondWord() const;
+  const char* label() const;
+  const char* firstMark() const;
+  const char* secondMark() const;
+  int atHand() const;  // the book the Library's two buttons are about, or -1
   void move(int by);
   void turnPage(int by);
+  void onlyRingMoves(int was);
   void first();
   void second();
 
+  void ring(int at, bool draw);
+  void backToLibrary();
   void openLibrary();
   void sortLibrary();
   void openBook(std::string path);
@@ -74,7 +81,10 @@ class App {
   int current_ = -1;        // that one
 
   Screen s_ = Screen::kLibrary;
-  int page_ = 0, chosen_ = -1;
+  // What is selected: a place in the list, nothing, or the cog above the Library.
+  static constexpr int kNothing = -1, kCog = -2;
+  int page_ = 0, chosen_ = kNothing;
+  int libraryPage_ = 0;       // to go back to
   int book_ = -1;             // the one About is open for
   bool sure_ = false;         // Delete was pressed once
   std::string message_;
@@ -92,7 +102,7 @@ class App {
   bool changed_ = true, picturesDue_ = false, picturesAdded_ = false;
   bool behindKept_ = false;   // what is over the drawer is still in the frame
   bool marks_ = false;        // pictures were showing, which leave marks
-  int ringAt_ = -1;           // the cover with the ring, when that is all that moves
+  int ringAt_ = kNothing;     // what has the ring, when that is all that moves
   bool onlyRing_ = false;
   int fast_ = 0;              // fast changes since a clean one
   bool placeMoved_ = false;

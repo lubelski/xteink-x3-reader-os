@@ -53,6 +53,7 @@ class Reader {
   bool drawText(Canvas& c);
   Picture drawPictures(Canvas& c, const Stop& stop);
   Picture drawCover(Canvas& c);
+  bool hasCover() const { return open_ && coverItem(book_); }
 
   Place place() const { return place_; }
   int permille() const;

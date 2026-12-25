@@ -1107,7 +1107,7 @@ class LayoutEngine : public XmlHandler {
   // --- images ----------------------------------------------------------------
 
   void placeImage(const char* src) {
-    const size_t marked = scratch_.mark();
+    size_t marked = scratch_.mark();
     const char* resolved =
         zip_ != nullptr ? resolveHref(scratch_, chapterDir_, src, nullptr) : nullptr;
     ImageInfo info;
@@ -1150,7 +1150,11 @@ class LayoutEngine : public XmlHandler {
     const bool hasContent = runCount_ > 0 || imageCount_ > 0 || pageY_ > params_.marginTop;
     if ((pageY_ + h > params_.pageHeight - params_.marginBottom || imageCount_ >= kMaxImagesPerPage) &&
         hasContent) {
+      // Local change: the sink may keep something in scratch_ from here on, such as the page
+      // cache's index, so do not release past it. See VENDORED.md.
+      const size_t before = scratch_.mark();
       emitPage();
+      if (scratch_.mark() != before) marked = scratch_.mark();
       if (stopParse) {
         scratch_.release(marked);
         return;

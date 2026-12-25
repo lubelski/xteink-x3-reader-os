@@ -7,12 +7,17 @@ screen. An early working title and an early version, 0.1: it reads EPUBs from th
 
 Copy EPUB files onto the memory card, in any folder up to three deep. It shows up to 160.
 
-- **The first two front buttons** do what the words above them say. The first goes up a level.
-- **The right front pair** moves the selection up and down. Nothing is selected at first.
+- **The first two front buttons** do what the marks above them say. An arrow goes up a level,
+  three dots are about the selected book, and a chevron goes in or on to the next choice.
+- **The right front pair** moves the selection up and down. Nothing is selected at first, and
+  in the Library the marks are then about the book at the top. The selection stops at the ends
+  of the page.
 - **The side buttons** turn pages, of a book or of a list. A dotted line down a side of a list
-  means there is another page that way.
+  means there is another page that way. Left of the first page clears the selection.
+- **The cog** above the Library, up from the first book, has the order, covers or a list, and sleep.
 - **While reading,** the side buttons and the right front pair turn pages, the first button
-  goes to the Library, and the second opens the book's menu: Contents, Text and About.
+  goes to the Library, and the second opens the book's menu: Contents, Text and Book info.
+- **Book info** can show our own lettering in place of a cover that does not draw well.
 - **The power button** sleeps and wakes. Asleep, it shows the cover. It also sleeps by itself,
   after 10 minutes unless you change it, but never while it is on a computer's cable.
 
@@ -61,6 +66,9 @@ and laid-out pages. Deleting the folder loses only those.
   Library and an open book are never in memory together.
 - The log never waits for USB. The Arduino core's default is to wait for room, up to 20 tries a
   line, and a computer whose cable is in but has no program reading never makes room.
+- Covers have their contrast stretched and their edges sharpened, and use Atkinson's dots. The
+  book engine reads a progressive JPEG at an eighth of its size, so asleep those look soft.
+  The finished sleep screen is kept on the card, because a large PNG takes about 15 s to draw.
 - The book engine keeps a reference to its `LayoutParams`, so they have to outlive the layout.
 
 Never commit flash backups, device identifiers, logs, or screenshots of real books.
