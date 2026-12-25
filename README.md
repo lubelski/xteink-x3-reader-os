@@ -36,6 +36,8 @@ The program writes one folder on the memory card, `.xteink-x3-reader-os`, for la
   with `.venv/bin/python` from the main checkout. Give `--port` when more than one
   device is attached.
 - A task of its own reads the buttons, so presses made during a screen refresh are kept.
+- An update takes about 0.45 s: 0.38 s for the screen's own fast waveform, 0.06 s to send the
+  picture, and 0.01 s to draw it. The slower half refresh, 0.72 s, is only for clearing ghosts.
 - The X3 has about 320 KB of memory and no more to add. The screen takes 52 KB. Laying out a
   chapter needs two blocks of about 52 KB for as long as it takes.
 

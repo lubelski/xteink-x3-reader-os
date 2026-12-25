@@ -16,7 +16,9 @@ struct PixelFont {
   const uint16_t* codepoints;  // sorted
   const uint8_t* widths;       // each glyph's advance, blank columns included
   const uint16_t* offsets;     // into bits
-  const uint8_t* bits;         // rows of (width + 7) / 8 bytes, a set bit is ink
+  // Columns of (line + 7) / 8 bytes, from the left, the top row in the highest bit. A set
+  // bit is ink. A column of the screen as held is a row of the panel, so these go in whole.
+  const uint8_t* bits;
   const PixelKern* kerns;      // sorted by left, then right
   uint16_t kernCount;
 

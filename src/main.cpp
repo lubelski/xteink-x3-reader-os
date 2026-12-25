@@ -59,7 +59,7 @@ void watchButtons(void*) {
       const Press p{millis(), b, one.raw, two.raw};
       xQueueSend(presses, &p, 0);
     }
-    vTaskDelay(pdMS_TO_TICKS(8));
+    vTaskDelay(pdMS_TO_TICKS(4));
   }
 }
 
@@ -451,6 +451,10 @@ void setup() {
   }
   display.setDisplayX3();
   display.begin();
+  // One full clean at start-up. The driver would do two, and the second, about 2 s, would
+  // land on the first press.
+  display.skipInitialResync();
+  display.requestResync();
   info();
   draw(EInkDisplay::FULL_REFRESH);
 }
@@ -458,11 +462,14 @@ void setup() {
 void loop() {
   Press p;
   Redraw need = kNone;
+  uint32_t since = 0;
   while (xQueueReceive(presses, &p, 0)) {
     pressLog[pressCount++ % 32] = p;
+    if (!since) since = p.ms;
     need = std::max(need, press(p.button));
   }
   show(need);
+  if (need != kNone) Serial.printf("press to finished: %u ms\n", unsigned(millis() - since));
   static String line;
   while (Serial.available()) {
     const char ch = char(Serial.read());
