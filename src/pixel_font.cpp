@@ -60,3 +60,14 @@ uint32_t nextCodepoint(const char*& at, const char* end) {
   }
   return cp;
 }
+
+int PixelFont::capTop() const {
+  const int glyph = find('H'), bytes = (line + 7) / 8;
+  if (glyph < 0) return 0;
+  for (int row = 0; row < line; ++row) {
+    for (int x = 0; x < widths[glyph]; ++x) {
+      if (bits[offsets[glyph] + x * bytes + row / 8] & (0x80 >> (row % 8))) return row;
+    }
+  }
+  return 0;
+}

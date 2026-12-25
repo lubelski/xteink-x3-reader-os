@@ -99,13 +99,17 @@ void Reader::setParams() {
   p = LayoutParams();
   p.pageWidth = Canvas::kWidth;
   p.pageHeight = Canvas::kHeight;
-  p.marginLeft = p.marginRight = int16_t(kMargin[style_.margins % 3]);
-  p.marginTop = 24;
-  p.marginBottom = 16;
+  const int margin = kMargin[style_.margins % 3];
+  p.marginLeft = p.marginRight = int16_t(margin);
   font_.setFamily(FontFamily(style_.family));
   p.baseSizePx = font_.base();
   p.font = &font_;
   p.lineSpacingPct = style_.lines ? 125 : 100;
+  // The same margin above and below, measured from the letters and not from the room their
+  // lines leave: the top of a capital, and the lowest line the last row of text can stand on.
+  const PixelFont& f = pixelFont(FontFamily(style_.family));
+  p.marginTop = int16_t(margin - f.capTop());
+  p.marginBottom = int16_t(std::max(0, margin - (f.line * p.lineSpacingPct / 100 - f.ascent)));
   // Paragraphs are set here, not by the book: half a line apart, or indented.
   Memory memory;
   CssStylesheetBuilder builder;
