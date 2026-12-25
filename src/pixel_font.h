@@ -27,6 +27,7 @@ struct PixelFont {
   int kern(uint32_t left, uint32_t right) const;
   int width(const char* text, size_t len) const;
   int width(const char* text) const;
+  int capTop() const;  // empty rows above a capital letter
 };
 
 enum FontFamily : uint8_t { kCompact, kClassic, kThin, kBlock, kFamilyCount };
