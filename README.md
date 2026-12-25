@@ -33,7 +33,8 @@ The program writes one folder on the memory card, `.xteink-x3-reader-os`, for la
 - `third_party/freeink-sdk/` is the SDK for the screen, buttons, battery, card and books.
   `VENDORED.md` there has the version and what was left out.
 - `scripts/device.py` presses buttons, reads timings and takes screenshots over USB. Run it
-  with `.venv/bin/python` from the main checkout.
+  with `.venv/bin/python` from the main checkout. The X3 starts over each time the script
+  connects, so give all the steps in one command.
 - The X3 has about 320 KB of memory and no more to add. The screen takes 52 KB. Laying out a
   chapter needs two blocks of about 52 KB for as long as it takes.
 
