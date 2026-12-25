@@ -93,6 +93,29 @@ void drawControlBar(Canvas& c, const char* first, const char* second) {
   c.chevron(437, 774, 'd', 2);
 }
 
+void drawButtons(Canvas& c, const int* counts, int last) {
+  static const char* const kNames[kButtonCount] = {"Front 1",      "Front 2",      "Front 3", "Front 4",
+                                                   "Side, upper", "Side, lower", "Power"};
+  const PixelFont& f = pixelFont(kCompact);
+  c.clear();
+  c.text(pixelFont(kCompact, true), 48, 60, "Press every button once");
+  c.text(f, 48, 90, "Then press Front 1 twice to go on.");
+  for (int i = 0; i < kButtonCount; ++i) {
+    const int top = 132 + i * kRow;
+    c.dots(12, top, 504, 4);
+    c.text(f, 48, middle(f, top + kRow / 2), kNames[i]);
+    char n[12];
+    int at = sizeof n - 1;
+    n[at] = 0;
+    int v = counts[i];
+    do n[--at] = char('0' + v % 10);
+    while (v /= 10);
+    c.text(f, 480 - f.width(n + at), middle(f, top + kRow / 2), n + at);
+    if (i == last) c.ring(34, top + 3, 460, kRow - 5);
+  }
+  c.dots(12, 132 + kButtonCount * kRow, 504, 4);
+}
+
 void drawPage(Canvas& c, FontFamily family) {
   c.clear();
   page(c, pixelFont(family), 776);

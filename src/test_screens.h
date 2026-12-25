@@ -14,6 +14,9 @@ constexpr int kContentsCount = 12;
 // The control bar along the bottom: a word over each of the first two buttons, and up and
 // down over the right rocker.
 void drawControlBar(Canvas& c, const char* first, const char* second);
+// Every button, how often it was pressed, and the last one. In the order of InputManager.
+constexpr int kButtonCount = 7;
+void drawButtons(Canvas& c, const int* counts, int last);
 // Alice's opening, as the reader will set it.
 void drawPage(Canvas& c, FontFamily family);
 // The Contents drawer over a page. `selected` is -1 for none.

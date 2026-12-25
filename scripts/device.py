@@ -6,7 +6,9 @@
                                   keep it out of commits and pull requests)
   device.py --watch 20            print what the device says for 20 seconds
 
-Buttons: 0 and 1 the first two on the front, 2 and 3 the right rocker, 4 and 5 the sides.
+"presses" lists the last 32 presses of the real buttons, with their raw readings.
+
+Buttons: 0 and 1 the first two on the front, 2 and 3 the right rocker, 4 and 5 the sides, 6 power.
 """
 import argparse
 import base64
@@ -31,7 +33,9 @@ def open_port(name):
         name = found[0]
     port = serial.Serial()
     port.port, port.baudrate, port.timeout = name, 115200, 0.5
-    port.dtr = port.rts = False  # these lines reset the chip
+    # The chip starts over when RTS is on while DTR is off. Opening turns both on, so RTS
+    # has to go off first.
+    port.dtr, port.rts = True, False
     port.open()
     return port
 

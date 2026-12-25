@@ -30,6 +30,9 @@ int main(int argc, char** argv) {
     drawPage(c, FontFamily(i));
     ok &= save(out + kNames[i] + ".pbm");
   }
+  static const int kCounts[kButtonCount] = {1, 1, 1, 0, 12, 0, 0};
+  drawButtons(c, kCounts, 4);
+  ok &= save(out + "buttons.pbm");
   drawContents(c, 3);
   ok &= save(out + "contents.pbm");
   static const char* const kLines[] = {"No EPUB was found on the memory card.", "Copy one to the card and try again."};
