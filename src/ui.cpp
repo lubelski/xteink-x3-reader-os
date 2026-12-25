@@ -166,13 +166,13 @@ void cover(Canvas& c, const BookRecord& book, const CoverSize& size, int x, int 
 }
 
 void shelfRing(Canvas& c, int index, bool draw) {
-  c.ring(37 + 151 * (index / 2), 225 + 260 * (index % 2), 156, 250, draw ? Canvas::kBlack : Canvas::kWhite);
+  c.ring(37 + 151 * (index % 3), 225 + 260 * (index / 3), 156, 250, draw ? Canvas::kBlack : Canvas::kWhite);
 }
 
 void shelf(Canvas& c, const std::vector<const BookRecord*>& books, int chosen) {
   for (int i = 0; i < int(books.size()) && i < kCoversPerPage; ++i) {
     const BookRecord& b = *books[size_t(i)];
-    const int x = 48 + 151 * (i / 2), y = 236 + 260 * (i % 2);
+    const int x = 48 + 151 * (i % 3), y = 236 + 260 * (i / 3);
     if (i == chosen) shelfRing(c, i);
     cover(c, b, kShelfCover, x, y);
     text(c, font(), b.title, x, y + 211, kLeft, kShelfCover.w);
