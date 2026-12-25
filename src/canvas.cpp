@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include <initializer_list>
+
 void Canvas::clear() { memset(frame_, 0xFF, kFrameBytes); }
 
 void Canvas::fill(int x, int y, int w, int h, Ink ink) {
@@ -43,17 +45,17 @@ void Canvas::dim(int x, int y, int w, int h) {
     for (int i = (j / 3) % 2; i < w; i += 3) pixel(x + i, y + j);
 }
 
-void Canvas::ring(int x, int y, int w, int h) {
+void Canvas::ring(int x, int y, int w, int h, Ink ink) {
   static constexpr int kInset[4] = {4, 2, 1, 1};  // a 4 px corner, a row at a time
   for (int j = 0; j < h; ++j) {
     const int edge = j < h - 1 - j ? j : h - 1 - j;
     const int in = edge < 4 ? kInset[edge] : 0;
     if (edge < 4) {
-      fill(x + in, y + j, w - 2 * in, 1);
+      fill(x + in, y + j, w - 2 * in, 1, ink);
     } else {
       const int thick = edge == 4 ? 6 : edge == 5 ? 5 : 4;
-      fill(x, y + j, thick, 1);
-      fill(x + w - thick, y + j, thick, 1);
+      fill(x, y + j, thick, 1, ink);
+      fill(x + w - thick, y + j, thick, 1, ink);
     }
   }
 }
@@ -94,13 +96,11 @@ int Canvas::text(const PixelFont& font, int x, int baseline, const char* s) {
 }
 
 void Canvas::chevron(int cx, int cy, char way, int weight) {
-  for (int k = -5; k <= 5; ++k) {
-    const int d = k < 0 ? -k : k;
-    for (int t = 0; t < weight; ++t) {
-      if (way == 'r') pixel(cx + 2 - d + t, cy + k);
-      if (way == 'l') pixel(cx - 2 + d - t, cy + k);
-      if (way == 'd') pixel(cx + k, cy + 2 - d + t);
-      if (way == 'u') pixel(cx + k, cy - 2 + d - t);
+  for (int r = 0; r < 6; ++r) {
+    const int a = way == 'r' || way == 'd' ? r : 5 - r;
+    for (const int q : {r, 11 - r}) {
+      if (way == 'l' || way == 'r') fill(cx - 4 + a, cy - 6 + q, weight, 1);
+      else fill(cx - 6 + q, cy - 4 + a, 1, weight);
     }
   }
 }

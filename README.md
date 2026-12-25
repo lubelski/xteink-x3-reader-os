@@ -1,11 +1,22 @@
 # Xteink X3 reader OS
 
 Our own reading software for the Xteink X3, a small e-reader with buttons and no touch
-screen. It is an early working title and an early build: so far there is only a test
-program that draws a page, a list and one chapter of a book from the memory card.
+screen. An early working title and an early version, 0.1: it reads EPUBs from the memory card.
 
-The plan is a small reader built around left and right: a Library, a drawer of menus inside
-a book, and pixel fonts drawn exactly, with no gray edges.
+## Using it
+
+Copy EPUB files onto the memory card, in any folder up to three deep. It shows up to 160.
+
+- **The first two front buttons** do what the words above them say. The first goes up a level.
+- **The right front pair** moves the selection up and down. Nothing is selected at first.
+- **The side buttons** turn pages, of a book or of a list. A dotted line down a side of a list
+  means there is another page that way.
+- **While reading,** the side buttons and the right front pair turn pages, the first button
+  goes to the Library, and the second opens the book's menu: Contents, Text and About.
+- **The power button** sleeps and wakes. Asleep, it shows the cover. It also sleeps by itself,
+  after 10 minutes unless you change it, but never while it is on a computer's cable.
+
+There is no Wi-Fi, search, bookmarks or dictionary yet.
 
 ## Build and flash
 
@@ -19,27 +30,36 @@ You need Python 3.11 and Git. The build downloads its own toolchain into the pro
 Flashing replaces what the X3 runs now. Copy its flash first with `esptool read-flash`. If
 that stops partway with "Serial data stream stopped", add `--no-stub`.
 
-The program writes one folder on the memory card, `.xteink-x3-reader-os`, for laid-out pages.
+It keeps its own folder on the memory card, `.xteink-x3-reader-os`: settings, places, covers
+and laid-out pages. Deleting the folder loses only those.
 
 ## Working in this repo
 
-- `src/canvas.*` draws, with the screen upright at 528 x 792. `src/pixel_font.*` measures and
-  finds glyphs. Neither knows about the device, so `./scripts/draw_screens.sh` draws the test
-  screens on a computer, to `build/screens/`.
-- `src/main.cpp` is everything that needs the device: start-up, buttons, the memory card and
-  the book engine.
+- `./scripts/walk_through.sh` runs the whole app on a computer with made-up books, checks where
+  presses lead, and saves every screen to `build/screens/`. Run it after any change. It builds
+  with the address sanitizer, which has found mistakes that would be random crashes on the X3.
+  `build/run_app build/card build/screens 3 1 '?'` tries presses of your own.
+- `src/app.*` is which screen is showing and what each button does. `src/ui.*` draws the parts
+  every screen is made of, on `src/canvas.*`, with the screen upright at 528 x 792.
+- `src/reader.*` is an open book. `src/library.*` is the list of them. `src/pictures.*` turns
+  covers and pictures into dots. `src/card.*` is the memory card, or a folder on a computer.
+- `src/main.cpp` is everything that needs the device: start-up, screen, buttons, sleep, USB.
 - `fonts/` holds each font as a grid of `#` and `.`. `tools/build_fonts.py` turns them into
   `src/generated/font_data.cpp` before each build. A font has one size, so a size is a font.
 - `third_party/freeink-sdk/` is the SDK for the screen, buttons, battery, card and books.
   `VENDORED.md` there has the version and what was left out.
 - `scripts/device.py` presses buttons, reads timings and takes screenshots over USB. Run it
-  with `.venv/bin/python` from the main checkout. Give `--port` when more than one
-  device is attached.
+  with `.venv/bin/python` from the main checkout. Give `--port` when more than one device is
+  attached. `try` opens every book on the card, lays out some of it and draws its pictures,
+  without changing anyone's place. `sleep 8` sleeps and wakes by itself after 8 seconds.
 - A task of its own reads the buttons, so presses made during a screen refresh are kept.
 - An update takes about 0.45 s: 0.38 s for the screen's own fast waveform, 0.06 s to send the
   picture, and 0.01 s to draw it. The slower half refresh, 0.72 s, is only for clearing ghosts.
-- The X3 has about 320 KB of memory and no more to add. The screen takes 52 KB. Laying out a
-  chapter needs two blocks of about 52 KB for as long as it takes.
+- Memory is the tight part. About 180 KB is free at start-up, and laying out a chapter needs
+  108 KB in two blocks. So `src/memory.*` sets 110 KB aside at the start for the large, short
+  jobs. Before that, the Library's small strings split the heap and every book failed. The
+  Library and an open book are never in memory together.
+- The book engine keeps a reference to its `LayoutParams`, so they have to outlive the layout.
 
 Never commit flash backups, device identifiers, logs, or screenshots of real books.
 
