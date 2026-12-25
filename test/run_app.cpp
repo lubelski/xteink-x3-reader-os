@@ -1,6 +1,7 @@
 // The whole app on a computer, with a folder for a memory card and a list of things to do.
 //   run_app CARD OUT step...
-// Steps: 0 to 6 press a button (first, second, up, down, left side, right side, power),
+// Steps: 0 to 6 do a job (first, go, up, down, left side, right side, power) with whichever
+// button has it on that screen, "b0" to "b6" press the button in that place,
 // "wait" finishes all the work there is, "=name" saves the screen, "?" says where it is,
 // "?text" fails unless what it says has that text in it, "restart" sleeps and wakes, and
 // "sleep=name" saves the sleep screen on the way.
@@ -74,7 +75,10 @@ int main(int argc, char** argv) {
     } else if (step[0] == '=') {
       if (!save(out + step.substr(1) + ".pbm")) return 1;
     } else if (step.size() == 1 && step[0] >= '0' && step[0] <= '6') {
-      app->press(Button(step[0] - '0'));
+      app->press(app->buttonFor(Button(step[0] - '0')));
+      settle(false);
+    } else if (step.size() == 2 && step[0] == 'b' && step[1] >= '0' && step[1] <= '6') {
+      app->press(Button(step[1] - '0'));
       settle(false);
     } else {
       fprintf(stderr, "unknown step: %s\n", step.c_str());

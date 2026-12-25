@@ -27,6 +27,9 @@ class App {
   // After a crash, not resuming keeps a book that caused it from doing so again.
   void start(bool resume = true);
   void press(Button b);
+  // Which button does a job on this screen, the jobs being named for where they used to be:
+  // kSecond is go, and kUp and kDown move the selection.
+  Button buttonFor(Button job) const;
   bool work();       // a little of what is left to do. False when there is nothing.
   Refresh draw();    // brings the frame up to date
   void sleep();      // saves, and draws what stays on the screen
@@ -55,6 +58,8 @@ class App {
   const char* secondMark() const;
   int atHand() const;  // the book the Library's two buttons are about, or -1
   void move(int by);
+  int moved(int by) const;
+  bool barShows() const { return s_ != Screen::kReading; }
   void turnPage(int by);
   void onlyRingMoves(int was);
   void first();
@@ -81,8 +86,9 @@ class App {
   int current_ = -1;        // that one
 
   Screen s_ = Screen::kLibrary;
-  // What is selected: a place in the list, nothing, or the cog above the Library.
-  static constexpr int kNothing = -1, kCog = -2;
+  // What is selected: a place in the list, nothing, or above the Library, the cog or the
+  // book being read.
+  static constexpr int kNothing = -1, kCog = -2, kNow = -3;
   int page_ = 0, chosen_ = kNothing;
   int libraryPage_ = 0;       // to go back to
   int book_ = -1;             // the one About is open for
@@ -96,6 +102,7 @@ class App {
   Order order_ = Order::kRecent;
   bool covers_ = true;
   int sleepAfter_ = 1;
+  bool goLast_ = true;        // an experiment: back, up, down, go, against back, go, up, down
   std::string path_;          // the last book opened
   bool wasReading_ = false;
 
