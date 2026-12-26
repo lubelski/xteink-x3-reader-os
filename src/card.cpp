@@ -20,7 +20,7 @@ bool rename(const std::string& from, const std::string& to) {
   SdMan.remove(to.c_str());
   return SdMan.rename(from.c_str(), to.c_str());
 }
-static void makeFolder(const std::string& p) { SdMan.ensureDirectoryExists(p.c_str()); }
+void makeFolder(const std::string& p) { SdMan.ensureDirectoryExists(p.c_str()); }
 
 void list(const std::string& folder, const std::function<void(const std::string&, bool)>& each) {
   FsFile dir = SdMan.open(folder.c_str());
@@ -72,7 +72,7 @@ bool remove(const std::string& p) { return ::remove(full(p).c_str()) == 0; }
 bool rename(const std::string& from, const std::string& to) {
   return ::rename(full(from).c_str(), full(to).c_str()) == 0;
 }
-static void makeFolder(const std::string& p) { mkdir(full(p).c_str(), 0755); }
+void makeFolder(const std::string& p) { mkdir(full(p).c_str(), 0755); }
 
 void list(const std::string& folder, const std::function<void(const std::string&, bool)>& each) {
   DIR* dir = opendir(full(folder).c_str());

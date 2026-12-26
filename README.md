@@ -22,7 +22,10 @@ one without taking the card out.
   and Book info.
 - **Book info** can show our own lettering in place of a cover that does not draw well.
 - **The power button** sleeps and wakes. Asleep, it shows the cover. It also sleeps by itself,
-  after 10 minutes unless you change it, but never while it is on a computer's cable.
+  after 10 minutes unless you change it, but never while it is on a computer's cable. It
+  sleeps when you let it go.
+- **A screenshot:** hold the power button and press any other button. The screen goes to the
+  card as a PNG, in `screenshots/`, numbered `x3-0001.png` on, and a note says which.
 
 There is no Wi-Fi, search, bookmarks or dictionary yet.
 
@@ -52,6 +55,8 @@ and laid-out pages. Deleting the folder loses only those.
 - `src/reader.*` is an open book. `src/library.*` is the list of them. `src/pictures.*` turns
   covers and pictures into dots. `src/card.*` is the memory card, or a folder on a computer.
 - `src/main.cpp` is everything that needs the device: start-up, screen, buttons, sleep, USB.
+  It turns power held with another button into a screenshot, which `src/screenshot.*` writes
+  as an uncompressed PNG a row at a time. `tools/check_screenshot.py` checks one, dot by dot.
 - `fonts/` holds each font as a grid of `#` and `.`. `tools/build_fonts.py` turns them into
   `src/generated/font_data.cpp` before each build. A font has one size, so a size is a font.
 - `third_party/freeink-sdk/` is the SDK for the screen, buttons, battery, card and books.

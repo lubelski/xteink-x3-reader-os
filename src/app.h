@@ -33,6 +33,7 @@ class App {
   bool work();       // a little of what is left to do. False when there is nothing.
   Refresh draw();    // brings the frame up to date
   void sleep();      // saves, and draws what stays on the screen
+  void saveScreen(); // as a PNG on the card, and says where
   int sleepMinutes() const { return kSleepMinutes[sleepAfter_]; }
   std::string about() const;  // one line, for the log
   // Opens every book, lays out some of it and draws its pictures, and tells `line` how each

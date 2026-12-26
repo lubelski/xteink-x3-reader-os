@@ -3,8 +3,9 @@
 // Steps: 0 to 6 do a job (first, go, up, down, left side, right side, power) with whichever
 // button has it on that screen, "b0" to "b6" press the button in that place,
 // "wait" finishes all the work there is, "=name" saves the screen, "?" says where it is,
-// "?text" fails unless what it says has that text in it, "restart" sleeps and wakes, and
-// "sleep=name" saves the sleep screen on the way.
+// "?text" fails unless what it says has that text in it, "restart" sleeps and wakes,
+// "sleep=name" saves the sleep screen on the way, and "shot" is power with another button:
+// the screen goes to the card.
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -71,6 +72,9 @@ int main(int argc, char** argv) {
       app->sleep();
       if (step != "restart" && !save(out + step.substr(6) + ".pbm")) return 1;
       begin();
+      settle(false);
+    } else if (step == "shot") {
+      app->saveScreen();
       settle(false);
     } else if (step[0] == '=') {
       if (!save(out + step.substr(1) + ".pbm")) return 1;

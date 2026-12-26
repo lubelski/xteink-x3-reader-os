@@ -36,18 +36,36 @@ static_assert(InputManager::BTN_BACK == int(Button::kFirst) && InputManager::BTN
               InputManager::BTN_UP == int(Button::kLeftSide) && InputManager::BTN_DOWN == int(Button::kRightSide) &&
               InputManager::BTN_POWER == int(Button::kPower));
 
+// Holding power and pressing any other button saves the screen to the card. So power sleeps
+// when it is let go, not when it goes down, and only if no other button came while it was held.
+constexpr Button kShot = Button(int(Button::kPower) + 1);
+
 void watchButtons(void*) {
   // The press that woke the X3 may still be held, and must not put it back to sleep.
-  bool powerReady = false;
+  bool powerReady = false, powerHeld = false, shotTaken = false;
+  auto send = [](Button b) {
+    const Press p{millis(), b};
+    xQueueSend(presses, &p, 0);
+  };
   for (;;) {
     input.update();
     for (int b = 0; b <= int(Button::kPower); ++b) {
       if (!input.wasPressed(b)) continue;
-      if (b == int(Button::kPower) && !powerReady) continue;
-      const Press p{millis(), Button(b)};
-      xQueueSend(presses, &p, 0);
+      if (b == int(Button::kPower)) {
+        if (powerReady) powerHeld = true, shotTaken = false;
+      } else if (powerHeld) {
+        send(kShot);
+        shotTaken = true;
+      } else {
+        send(Button(b));
+      }
     }
-    if (!input.isPowerButtonPhysicallyPressed() && !input.isPressed(InputManager::BTN_POWER)) powerReady = true;
+    const bool powerDown = input.isPowerButtonPhysicallyPressed() || input.isPressed(InputManager::BTN_POWER);
+    if (powerHeld && !powerDown) {
+      if (!shotTaken) send(Button::kPower);
+      powerHeld = false;
+    }
+    if (!powerDown) powerReady = true;
     vTaskDelay(pdMS_TO_TICKS(4));
   }
 }
@@ -188,8 +206,8 @@ void take(const String& line) {
 
 void command(const String& line) {
   const int n = line.substring(line.indexOf(' ') + 1).toInt();
-  if (line.startsWith("press ")) {
-    const Press p{millis(), Button(constrain(n, 0, 6))};
+  if (line.startsWith("press ")) {  // 7 is power with another button: a screenshot
+    const Press p{millis(), Button(constrain(n, 0, 7))};
     xQueueSend(presses, &p, 0);
   } else if (line == "wait") {  // answers once nothing is left to do
     idle = false;
@@ -249,6 +267,14 @@ void loop() {
   while (xQueueReceive(presses, &p, 0)) {
     if (getCpuFrequencyMhz() != 160) setCpuFrequencyMhz(160);
     if (p.button == Button::kPower) goToSleep();
+    if (p.button == kShot) {
+      const uint32_t start = millis();
+      app->saveScreen();
+      Serial.printf("screenshot saved in %u ms\n", unsigned(millis() - start));
+      lastPress = millis();
+      idle = false;
+      continue;
+    }
     if (!since) since = p.ms;
     app->press(p.button);
     lastPress = millis();
