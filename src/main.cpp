@@ -8,6 +8,7 @@
 #include <PowerManager.h>
 #include <SDCardManager.h>
 #include <XteinkDetect.h>
+#include <esp_rom_crc.h>
 #include <esp_sleep.h>
 #include <esp_system.h>
 
@@ -136,6 +137,55 @@ void info() {
 bool idle = false;  // the last look for work found none
 bool answerWhenIdle = false;
 
+// Takes a file from the computer: "put SIZE CRC32 PATH", then the bytes, a piece at a time.
+// Each piece waits for the answer to the one before, so none is lost while the card writes.
+// It goes in under another name until all of it is there and matches.
+constexpr uint32_t kPiece = 1024;
+
+void take(const String& line) {
+  unsigned size = 0, crc = 0;
+  int at = 0;
+  if (sscanf(line.c_str(), "put %u %x %n", &size, &crc, &at) != 2 || !at || line[at] != '/') {
+    Serial.println("put failed: expected put SIZE CRC32 /PATH");
+    return;
+  }
+  const std::string path = line.c_str() + at;
+  if (card::exists(path)) {
+    Serial.println("put failed: the card has a file with that name");
+    return;
+  }
+  const std::string part = path + ".new";
+  card::File f;
+  if (!f.create(part)) {
+    Serial.println("put failed: the card did not take the file");
+    return;
+  }
+  const char* wrong = nullptr;
+  uint8_t piece[kPiece];
+  uint32_t sum = 0;
+  Serial.setTimeout(5000);
+  Serial.printf("send %u\n", unsigned(kPiece));
+  for (uint32_t done = 0; done < size && !wrong;) {
+    const uint32_t want = std::min(kPiece, uint32_t(size - done));
+    if (Serial.readBytes(piece, want) != want) wrong = "the computer stopped sending";
+    else if (!f.append(piece, want)) wrong = "the card did not take it all";
+    else {
+      sum = esp_rom_crc32_le(sum, piece, want);
+      done += want;
+      Serial.printf("got %u\n", unsigned(done));
+    }
+  }
+  if (!f.close() && !wrong) wrong = "the card did not take it all";
+  if (!wrong && sum != crc) wrong = "what arrived is not what was sent";
+  if (!wrong && !card::rename(part, path)) wrong = "the card did not take the name";
+  if (wrong) {
+    card::remove(part);
+    Serial.printf("put failed: %s\n", wrong);
+  } else {
+    Serial.println("put done");
+  }
+}
+
 void command(const String& line) {
   const int n = line.substring(line.indexOf(' ') + 1).toInt();
   if (line.startsWith("press ")) {
@@ -149,6 +199,8 @@ void command(const String& line) {
     shot();
   } else if (line == "info") {
     info();
+  } else if (line.startsWith("put ")) {
+    take(line);
   } else if (line == "try" || line.startsWith("try ")) {
     app->tryBooks([](const std::string& s) { Serial.printf("%s, memory lowest %u\n", s.c_str(), unsigned(ESP.getMinFreeHeap())); },
                   line == "try" ? -1 : n);
@@ -169,6 +221,7 @@ void setup() {
   BoardConfig::holdPowerRails();
   Serial.setTxTimeoutMs(kLogWait);
   Serial.setTxBufferSize(1024);
+  Serial.setRxBufferSize(kPiece);  // what is past this is lost
   Serial.begin(115200);
   freeink::selectXteinkDevice();
   input.begin();
