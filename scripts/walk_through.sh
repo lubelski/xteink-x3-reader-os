@@ -35,10 +35,12 @@ go 5 3 3 0 '?screen book' '=book-info' 0 '?screen library' '?page 2' 2 1 '?scree
 # A book can have our lettering in place of its picture, on the shelf and asleep.
 go 3 3 0 3 3 1 '=book-info-lettering' 0 '=library-lettering' 1 1 1 3 3 3 1 '?screen this book' 3 3 1 \
   '=this-book-lettering' sleep=asleep-lettering 1 3 3 3 1 3 3 1 0 0 0 '?screen library'
-# Back, up, down, go, by the button's place. Reading keeps its own, and Device can swap them.
-go b2 '?chosen -3' b2 '?chosen 0' b1 '?chosen -3' b3 '?screen reading' b1 '?screen menu' b2 b3 '?screen contents' b0 b0 \
-  b0 '?screen library' b1 b3 '?screen library menu' b2 b2 b2 b3 '?screen device' b2 b2 b3 '=device-go-second' b2 \
-  '?chosen 0' b0 b0 '?screen library' b3 '?chosen -3' b1 '?screen reading' 0 2 1 3 3 3 1 3 3 1 0 0
+# By the button's place: back, go, up, down. Device can make it back, up, down, go. Reading
+# keeps its own either way.
+go b1 '?chosen -3' b3 '?chosen 0' b2 '?chosen -3' b2 b1 '?screen library menu' b3 b3 b3 b1 '?screen device' \
+  b3 b3 b1 '=device-go-last' b1 '?chosen 0' b0 b0 '?screen library' b3 '?chosen -3' b2 '?chosen 0' b1 '?chosen -3' \
+  b3 '?screen reading' b1 '?screen menu' b2 b3 '?screen contents' b0 b0 b0 '?screen library' \
+  2 1 3 3 3 1 3 3 1 0 0 b1 '?chosen -3'
 # Deleting asks twice, takes the file, and takes nothing else.
 go '?18 books' 3 3 0 3 3 3 3 3 3 3 1 '=delete' '?screen book' 1 '?17 books' '?screen library' wait restart '?17 books'
 # Every book opens but the damaged one.
