@@ -5,6 +5,7 @@
 #include <algorithm>
 
 #include "card.h"
+#include "screenshot.h"
 
 #ifndef READER_VERSION
 #define READER_VERSION "0.1"
@@ -184,6 +185,11 @@ void App::openBook(std::string path) {
   show(Screen::kReading);
   saveSettings();
   marks_ = true;  // a new book starts on a clean screen
+}
+
+void App::saveScreen() {
+  const std::string path = screenshot::save(c_.bytes());
+  say(path.empty() ? "The card did not take the screenshot." : "Saved " + path.substr(1));
 }
 
 void App::say(const std::string& s) {

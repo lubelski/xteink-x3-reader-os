@@ -17,5 +17,5 @@ for f in $(find $sdk/book/FreeInkBook/src $sdk/font/FreeInkFont/src -name '*.c' 
   esac
 done
 c++ -std=c++20 -Wall -Wextra $flags $includes -o build/run_app test/run_app.cpp \
-  src/app.cpp src/ui.cpp src/reader.cpp src/library.cpp src/pictures.cpp src/card.cpp src/memory.cpp \
+  src/app.cpp src/ui.cpp src/reader.cpp src/library.cpp src/pictures.cpp src/card.cpp src/memory.cpp src/screenshot.cpp \
   src/canvas.cpp src/pixel_font.cpp src/generated/font_data.cpp build/mac/*.o

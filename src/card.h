@@ -23,7 +23,8 @@ bool ready();
 bool exists(const std::string& path);
 bool remove(const std::string& path);
 bool rename(const std::string& from, const std::string& to);  // replaces `to`
-void makeFolders();
+void makeFolder(const std::string& path);  // one level, if it is not there
+void makeFolders();  // ours
 // Every file and folder in one folder, hidden ones included.
 void list(const std::string& folder, const std::function<void(const std::string& name, bool isFolder)>& each);
 

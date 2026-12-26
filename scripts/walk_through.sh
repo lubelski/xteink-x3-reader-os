@@ -43,6 +43,12 @@ go b1 '?chosen -3' b3 '?chosen 0' b2 '?chosen -3' b2 b1 '?screen library menu' b
   2 1 3 3 3 1 3 3 1 0 0 b1 '?chosen -3'
 # Deleting asks twice, takes the file, and takes nothing else.
 go '?18 books' 3 3 0 3 3 3 3 3 3 3 1 '=delete' '?screen book' 1 '?17 books' '?screen library' wait restart '?17 books'
+# Power with another button saves the screen to the card, says where, and any button puts the
+# message away. Numbers go on from the last one.
+go '=shot-library' shot '?message' '=shot-saved' 0 '?screen library' 3 1 '=shot-reading' shot shot 0 '?screen reading'
+python3 tools/check_screenshot.py build/card/screenshots/x3-0001.png build/screens/shot-library.pbm
+python3 tools/check_screenshot.py build/card/screenshots/x3-0002.png build/screens/shot-reading.pbm
+test -f build/card/screenshots/x3-0003.png
 # Every book opens but the damaged one.
 go try '?screen library' | tail -1 | grep -q '16 of 17 good'
 # A file that is not a book says so, and any button puts the message away.
