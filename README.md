@@ -6,6 +6,8 @@ screen. An early working title and an early version, 0.1: it reads EPUBs from th
 ## Using it
 
 Copy EPUB files onto the memory card, in any folder up to three deep. It shows up to 160.
+With the X3 on a computer's cable, `.venv/bin/python scripts/device.py --put book.epub` copies
+one without taking the card out.
 
 - **The front buttons** do what the marks above them say: back or more, go, up, and down. An
   arrow goes up a level, three dots are about the selected book, and a chevron goes in, or on

@@ -5,6 +5,9 @@
   device.py try                   open every book on the card and say how each went
   device.py "try 20"              or one of them
   device.py "sleep 8"             sleep, and wake after 8 seconds without the button
+  device.py --put a.epub          copy a file to the top of the card, or to --to /FOLDER, which
+                                  has to be there. The Library shows it when it next loads:
+                                  on leaving a book, or after a sleep
   device.py --shot build/x.png    save what is on the screen (it may show a book's text:
                                   keep it out of commits and pull requests)
   device.py --watch 20            print what the device says for 20 seconds
@@ -17,6 +20,7 @@ import glob
 import os
 import sys
 import time
+import zlib
 
 import serial
 
@@ -55,6 +59,31 @@ def ask(port, line, wait):
     sys.exit("No answer to %r. So far: %s" % (line, out[-5:]))
 
 
+def put(port, path, folder):
+    with open(path, "rb") as f:
+        data = f.read()
+
+    def answer(expected):
+        end = time.time() + 15
+        while time.time() < end:
+            got = port.readline().decode("utf-8", "replace").rstrip()
+            if got.startswith("put failed") or got == "unknown command":
+                sys.exit(got)
+            if got.startswith(expected):  # anything else is the log
+                return got
+        sys.exit("No answer while copying. Expected %r" % expected)
+
+    target = folder.rstrip("/") + "/" + os.path.basename(path)
+    port.reset_input_buffer()
+    port.write(("put %d %08x %s\n" % (len(data), zlib.crc32(data), target)).encode())
+    piece = int(answer("send ").split()[1])
+    for at in range(0, len(data), piece):
+        port.write(data[at:at + piece])
+        answer("got %d" % min(at + piece, len(data)))
+    answer("put done")
+    print("Copied %s, %d bytes, checked" % (target, len(data)))
+
+
 def save_shot(lines, path):
     frame = base64.b64decode("".join(l[5:] for l in lines if l.startswith("shot ") and len(l) == 137))
     if len(frame) != STRIDE * WIDTH:
@@ -71,11 +100,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("commands", nargs="*")
     p.add_argument("--port")
+    p.add_argument("--put", metavar="FILE")
+    p.add_argument("--to", metavar="/FOLDER", default="/")
     p.add_argument("--shot", metavar="FILE.png")
     p.add_argument("--watch", type=float, metavar="SECONDS")
     p.add_argument("--wait", type=float, default=60, help="seconds of silence before giving up")
     a = p.parse_args()
     with open_port(a.port) as port:
+        if a.put:
+            put(port, a.put, a.to)
         for line in a.commands:
             print("\n".join(["> " + line] + ask(port, line, a.wait)), flush=True)
         if a.shot:
