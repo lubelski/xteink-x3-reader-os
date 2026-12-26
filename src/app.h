@@ -102,7 +102,7 @@ class App {
   Order order_ = Order::kRecent;
   bool covers_ = true;
   int sleepAfter_ = 1;
-  bool goLast_ = true;        // an experiment: back, up, down, go, against back, go, up, down
+  bool goLast_ = false;       // back, up, down, go, in place of back, go, up, down
   std::string path_;          // the last book opened
   bool wasReading_ = false;
 

@@ -55,7 +55,7 @@ void App::loadSettings() {
   order_ = Order(number("order", int(Order::kCount), 0));
   covers_ = number("covers", 2, 1);
   sleepAfter_ = number("sleep", 4, 1);
-  goLast_ = number("go_last", 2, 1);
+  goLast_ = number("go_button", 2, 0);
   wasReading_ = number("reading", 2, 0);
   path_ = setting(t, "book");
 }
@@ -70,7 +70,7 @@ void App::saveSettings() {
   put("order", int(order_));
   put("covers", covers_);
   put("sleep", sleepAfter_);
-  put("go_last", goLast_);
+  put("go_button", goLast_);
   put("reading", overBook());
   t += "book=" + path_ + "\n";
   card::writeText(settingsPath(), t);

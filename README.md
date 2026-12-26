@@ -7,11 +7,11 @@ screen. An early working title and an early version, 0.1: it reads EPUBs from th
 
 Copy EPUB files onto the memory card, in any folder up to three deep. It shows up to 160.
 
-- **The front buttons** do what the marks above them say: back or more, up, down, and go. An
-  arrow goes up a level, three dots are about the selected book, and the last chevron goes in,
-  or on to the next choice. Nothing is selected at first, and then go selects something. The
-  selection stops at the ends of the page. This order is an experiment: Go button, in Device
-  behind the cog, puts go second.
+- **The front buttons** do what the marks above them say: back or more, go, up, and down. An
+  arrow goes up a level, three dots are about the selected book, and a chevron goes in, or on
+  to the next choice. Nothing is selected at first, and then go selects something. The
+  selection stops at the ends of the page. Go button, in Device behind the cog, can put go
+  last instead: back, up, down, go.
 - **The side buttons** turn pages, of a book or of a list. A dotted line down a side of a list
   means there is another page that way. Left of the first page clears the selection.
 - **The cog** at the top of the Library has the order, covers or a list, and sleep.
